@@ -14,6 +14,9 @@ struct SettingsView: View {
     @State private var showAddAccount = false
     @State private var newAccountName = ""
     @State private var showWebHint = false
+    @State private var renamingProfile: AccountProfile?
+    @State private var renameText = ""
+
     @AppStorage("faceIDLock") private var faceIDLock = false
     @AppStorage("autoCheckUpdate") private var autoCheckUpdate = true
     @AppStorage("replyNotification") private var replyNotification = false
@@ -38,7 +41,10 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                ForEach(accounts.profiles) { profile in
+                ForEach(accounts.sortedProfiles) { profile in
+                    let identity = profile.id == accounts.activeProfileID
+                        ? model.identity
+                        : (model.cachedIdentity(for: profile.id) ?? MuseIdentity())
                     Button {
                         Task {
                             await accounts.switchTo(profile, webView: model.webView)
@@ -46,9 +52,26 @@ struct SettingsView: View {
                         }
                     } label: {
                         HStack(spacing: 12) {
-                            AvatarView(size: 34)
-                            Text(profile.name)
-                                .foregroundColor(.primary)
+                            AvatarView(size: 44, avatarURL: identity.avatarURL)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(profile.name)
+                                        .font(.body.weight(.semibold))
+                                        .foregroundColor(.primary)
+                                    if profile.isMain {
+                                        Text("主账号")
+                                            .font(.caption2.bold())
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(AppTheme.accent.opacity(0.15), in: Capsule())
+                                            .foregroundColor(AppTheme.accent)
+                                    }
+                                }
+                                Text("\(identity.name ?? "Muse")\(identity.email.map { " · \($0)" } ?? "")")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                            }
                             Spacer()
                             if profile.id == accounts.activeProfileID {
                                 Image(systemName: "checkmark.circle.fill")
@@ -57,11 +80,44 @@ struct SettingsView: View {
                         }
                     }
                     .disabled(accounts.isSwitching)
+                    .contextMenu {
+                        Button {
+                            renameText = profile.name
+                            renamingProfile = profile
+                        } label: {
+                            Label("修改备注", systemImage: "pencil")
+                        }
+                        if !profile.isMain {
+                            Button {
+                                accounts.setMain(profile)
+                            } label: {
+                                Label("设为主账号并置顶", systemImage: "pin.fill")
+                            }
+                        }
+                        if profile.id != accounts.activeProfileID {
+                            Button(role: .destructive) {
+                                accounts.deleteProfile(profile)
+                            } label: {
+                                Label("删除账号", systemImage: "trash")
+                            }
+                        }
+                    }
                     .swipeActions {
                         if profile.id != accounts.activeProfileID {
                             Button("删除", role: .destructive) {
                                 accounts.deleteProfile(profile)
                             }
+                        }
+                        Button("备注") {
+                            renameText = profile.name
+                            renamingProfile = profile
+                        }
+                        .tint(.orange)
+                        if !profile.isMain {
+                            Button("置顶") {
+                                accounts.setMain(profile)
+                            }
+                            .tint(AppTheme.accent)
                         }
                     }
                 }
@@ -195,6 +251,19 @@ struct SettingsView: View {
             }
         } message: {
             Text("当前账号会自动保存。添加后去网页页登录新账号。")
+        }
+        .alert("修改备注", isPresented: Binding(
+            get: { renamingProfile != nil },
+            set: { if !$0 { renamingProfile = nil } }
+        )) {
+            TextField("备注名", text: $renameText)
+            Button("取消", role: .cancel) { renamingProfile = nil }
+            Button("保存") {
+                if let profile = renamingProfile {
+                    accounts.renameProfile(profile, name: renameText)
+                }
+                renamingProfile = nil
+            }
         }
         .alert("已切换到新账号", isPresented: $showWebHint) {
             Button("好", role: .cancel) {}

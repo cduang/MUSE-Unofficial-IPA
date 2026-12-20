@@ -191,7 +191,7 @@ struct ChatView: View {
                         emptyState
                     }
                     ForEach(engine.messages) { message in
-                        MessageBubble(message: message)
+                        MessageBubble(message: message, avatarURL: model.identity.avatarURL)
                             .id(message.id)
                     }
                     Color.clear
@@ -213,7 +213,7 @@ struct ChatView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            AvatarView(size: 76)
+            AvatarView(size: 76, avatarURL: model.identity.avatarURL)
                 .padding(.top, 48)
             Text("和 \(model.museName) 聊聊")
                 .font(.title3.bold())
@@ -317,11 +317,12 @@ struct ChatView: View {
 
 private struct MessageBubble: View {
     var message: ChatMessage
+    var avatarURL: String?
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
             if message.role == .assistant {
-                AvatarView(size: 30)
+                AvatarView(size: 30, avatarURL: avatarURL)
                 bubble
                 Spacer(minLength: 44)
             } else {

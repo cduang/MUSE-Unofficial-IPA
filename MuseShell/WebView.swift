@@ -69,7 +69,8 @@ final class WebViewModel: ObservableObject {
         webView.uiDelegate = coordinator
         coordinator.observe(webView)
 
-        if let data = UserDefaults.standard.data(forKey: "museIdentity"),
+        let profileID = UserDefaults.standard.string(forKey: "activeProfileID") ?? "main"
+        if let data = UserDefaults.standard.data(forKey: "museIdentity-\(profileID)"),
            let cached = try? JSONDecoder().decode(MuseIdentity.self, from: data) {
             identity = cached
         }
@@ -117,6 +118,24 @@ final class WebViewModel: ObservableObject {
 
     func loadHome() { open(path: "/") }
 
+    /// 切换账号后加载该账号缓存的 Muse 身份，再从页面重新同步。
+    func loadIdentity(for profileID: String) {
+        if let data = UserDefaults.standard.data(forKey: "museIdentity-\(profileID)"),
+           let cached = try? JSONDecoder().decode(MuseIdentity.self, from: data) {
+            identity = cached
+        } else {
+            identity = MuseIdentity()
+        }
+        isLoggedIn = nil
+        refreshIdentity()
+        refreshAuthStatus()
+    }
+
+    func cachedIdentity(for profileID: String) -> MuseIdentity? {
+        guard let data = UserDefaults.standard.data(forKey: "museIdentity-\(profileID)") else { return nil }
+        return try? JSONDecoder().decode(MuseIdentity.self, from: data)
+    }
+
     var museName: String {
         identity.name?.trimmingCharacters(in: .whitespaces).isEmpty == false
             ? identity.name! : "Amani"
@@ -132,10 +151,12 @@ final class WebViewModel: ObservableObject {
                 var merged = self.identity
                 if let name = decoded.name, !name.isEmpty { merged.name = name }
                 if let avatar = decoded.avatarURL, !avatar.isEmpty { merged.avatarURL = avatar }
+                if let email = decoded.email, !email.isEmpty { merged.email = email }
                 if merged != self.identity {
                     self.identity = merged
+                    let profileID = UserDefaults.standard.string(forKey: "activeProfileID") ?? "main"
                     if let encoded = try? JSONEncoder().encode(merged) {
-                        UserDefaults.standard.set(encoded, forKey: "museIdentity")
+                        UserDefaults.standard.set(encoded, forKey: "museIdentity-\(profileID)")
                     }
                 }
             }

@@ -76,12 +76,51 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    /// 跳转巨魔商店安装。巨魔会自己下载 .tipa 并弹出安装确认。
+    /// 跳转巨魔商店安装。
+    /// 注意：apple-magnifier 是系统放大器的 scheme，巨魔只是
+    /// 借用它；如果巨魔没接管，就会打开放大器。所以先试
+    /// trollstore://，不行再试 apple-magnifier，最后下载
+    /// .tipa 到本地用分享菜单交给巨魔。
     func install(_ update: AppUpdate) {
         let encoded = update.downloadURL.absoluteString
             .addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        guard let schemeURL = URL(string: "apple-magnifier://install?url=\(encoded)") else { return }
-        UIApplication.shared.open(schemeURL)
+        let candidates = [
+            "trollstore://install?url=\(encoded)",
+            "apple-magnifier://install?url=\(encoded)",
+        ].compactMap(URL.init(string:))
+
+        func tryOpen(_ index: Int) {
+            guard index < candidates.count else {
+                downloadAndShare(update)
+                return
+            }
+            UIApplication.shared.open(candidates[index], options: [:]) { success in
+                if !success {
+                    Task { @MainActor in tryOpen(index + 1) }
+                }
+            }
+        }
+        tryOpen(0)
+    }
+
+    /// 兜底：把 .tipa 下载到本地，弹分享菜单选巨魔安装。
+    func downloadAndShare(_ update: AppUpdate) {
+        lastCheckMessage = "正在下载安装包…"
+        Task {
+            do {
+                let (tempURL, _) = try await URLSession.shared.download(from: update.downloadURL)
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+                let destination = documents.appendingPathComponent(update.downloadURL.lastPathComponent)
+                try? FileManager.default.removeItem(at: destination)
+                try FileManager.default.moveItem(at: tempURL, to: destination)
+                lastCheckMessage = "下载完成，在分享菜单里选巨魔安装。"
+                Coordinator.present(
+                    UIActivityViewController(activityItems: [destination], applicationActivities: nil)
+                )
+            } catch {
+                lastCheckMessage = "下载失败：\(error.localizedDescription)"
+            }
+        }
     }
 
     /// tag 格式 v1.4-build5，取 build 后面的数字比较新旧。

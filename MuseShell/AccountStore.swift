@@ -3,8 +3,30 @@ import WebKit
 
 struct AccountProfile: Identifiable, Codable, Equatable {
     var id: String
+    /// 备注名，用户可改。
     var name: String
     var createdAt: Date
+    /// 主账号置顶显示。
+    var isMain: Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, createdAt, isMain
+    }
+
+    init(id: String, name: String, createdAt: Date, isMain: Bool = false) {
+        self.id = id
+        self.name = name
+        self.createdAt = createdAt
+        self.isMain = isMain
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        isMain = try container.decodeIfPresent(Bool.self, forKey: .isMain) ?? false
+    }
 }
 
 /// 多账号隔离（iOS 16 版做法）。
@@ -38,13 +60,28 @@ final class AccountStore: ObservableObject {
            !decoded.isEmpty {
             profiles = decoded
         } else {
-            profiles = [AccountProfile(id: "main", name: "主账号", createdAt: Date())]
+            profiles = [AccountProfile(id: "main", name: "主账号", createdAt: Date(), isMain: true)]
             saveProfiles()
         }
         if !profiles.contains(where: { $0.id == activeProfileID }) {
             activeProfileID = profiles[0].id
             UserDefaults.standard.set(activeProfileID, forKey: "activeProfileID")
         }
+    }
+
+    /// 主账号置顶，其余按创建时间。
+    var sortedProfiles: [AccountProfile] {
+        profiles.sorted {
+            if $0.isMain != $1.isMain { return $0.isMain }
+            return $0.createdAt < $1.createdAt
+        }
+    }
+
+    func setMain(_ profile: AccountProfile) {
+        for index in profiles.indices {
+            profiles[index].isMain = profiles[index].id == profile.id
+        }
+        saveProfiles()
     }
 
     var activeProfile: AccountProfile {

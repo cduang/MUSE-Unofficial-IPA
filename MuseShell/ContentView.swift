@@ -66,8 +66,9 @@ struct ContentView: View {
                 SettingsView(
                     model: model, accounts: accounts,
                     updateChecker: updateChecker, appLock: appLock
-                ) { profileID in
+) { profileID in
                     chatEngine.switchProfile(profileID)
+                    model.loadIdentity(for: profileID)
                 }
             }
             .tabItem {

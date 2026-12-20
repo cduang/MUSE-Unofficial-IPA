@@ -6,6 +6,13 @@ import Foundation
 struct MuseIdentity: Codable, Equatable {
     var name: String?
     var avatarURL: String?
+    var email: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case avatarURL = "avatarUrl"
+        case email
+    }
 }
 
 enum IdentityScript {
@@ -28,14 +35,15 @@ enum IdentityScript {
         const looksLikeImage = (v) => typeof v === 'string' && /^https?:\/\//.test(v) &&
           (/(\.png|\.jpe?g|\.webp|\.gif)(\?|$)/i.test(v) || /avatar|profile|photo|image/i.test(v));
 
-        const save = (name, avatar) => {
-          if (!name && !avatar) return;
+        const save = (name, avatar, email) => {
+          if (!name && !avatar && !email) return;
           const current = window.__museIdentity || {};
           const next = {
             name: name || current.name || null,
-            avatarUrl: avatar || current.avatarUrl || null
+            avatarUrl: avatar || current.avatarUrl || null,
+            email: email || current.email || null
           };
-          if (next.name === current.name && next.avatarUrl === current.avatarUrl) return;
+          if (next.name === current.name && next.avatarUrl === current.avatarUrl && next.email === current.email) return;
           window.__museIdentity = next;
           try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (_) {}
         };
@@ -58,9 +66,11 @@ enum IdentityScript {
           const hint = contextHint || '';
           const agentHint = /assistant|agent|muse|companion|bot/i.test(hint);
           const userHint = /user|account|profile|owner|member/i.test(hint);
-          if (name && avatar && agentHint && !userHint) save(name, avatar);
-          else if (avatar && agentHint && !userHint) save(null, avatar);
-          else if (name && agentHint && !userHint) save(name, null);
+          const email = (typeof node.email === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(node.email)) ? node.email : null;
+          if (email) save(null, null, email);
+          if (name && avatar && agentHint && !userHint) save(name, avatar, null);
+          else if (avatar && agentHint && !userHint) save(null, avatar, null);
+          else if (name && agentHint && !userHint) save(name, null, null);
 
           for (const [k, v] of Object.entries(node)) {
             if (v && typeof v === 'object') scan(v, depth + 1, k);
@@ -69,7 +79,7 @@ enum IdentityScript {
 
         const inspectText = (text) => {
           if (!text || text.length > 2000000) return;
-          if (!/avatar|displayName|assistantName|agentName|museName/i.test(text)) return;
+          if (!/avatar|displayName|assistantName|agentName|museName|email/i.test(text)) return;
           try { scan(JSON.parse(text), 0, ''); } catch (_) {
             for (const line of text.split('\n').slice(0, 60)) {
               const trimmed = line.replace(/^data:\s*/, '').trim();
@@ -121,7 +131,11 @@ enum IdentityScript {
     (() => {
       try {
         let result = window.__museIdentity || {};
-        if (result.name && result.avatarUrl) return JSON.stringify(result);
+        if (!result.email) {
+          const match = (document.body && document.body.innerText || '').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+          if (match) result.email = match[0];
+        }
+        if (result.name && result.avatarUrl && result.email) return JSON.stringify(result);
 
         const imgs = Array.from(document.querySelectorAll('img'));
         for (const img of imgs) {

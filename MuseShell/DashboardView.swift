@@ -106,6 +106,20 @@ struct DashboardView: View {
                 .disabled(quota.isRefreshingMain)
             }
 
+            HStack(spacing: 12) {
+                AvatarView(size: 44, avatarURL: model.identity.avatarURL)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.museName)
+                        .font(.headline)
+                    Text(model.identity.email ?? "邮箱同步中…")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+            }
+            Divider()
+
             if let snapshot = quota.mainSnapshot {
                 quotaRow(
                     label: snapshot.planLabel,
