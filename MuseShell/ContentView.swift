@@ -161,65 +161,57 @@ struct ContentView: View {
         }
     }
 
-    /// 网页页底栏：一排常用浏览器功能。
+    /// 网页页底栏：和竞品多账号壳一样的原生 Muse 按钮，
+    /// 不是浏览器按钮。账号 / 下一个 / 保存会话 / 新会话 /
+    /// 心跳 / 轮巡 / 设置。
     private var webBottomBar: some View {
         HStack(spacing: 0) {
-            webBarButton("chevron.left", enabled: model.canGoBack) { model.goBack() }
-            webBarButton("chevron.right", enabled: model.canGoForward) { model.goForward() }
-            webBarButton(model.isLoading ? "xmark" : "arrow.clockwise", enabled: true) {
-                if model.isLoading { model.stopLoading() } else { model.reload() }
+            webBarButton("person.2", title: "账号") { selectedTab = .settings }
+            webBarButton("arrow.right.circle", title: "下一个") {
+                Task {
+                    if await accounts.switchToNext(webView: model.webView) {
+                        chatEngine.switchProfile(accounts.activeProfileID)
+                        model.loadIdentity(for: accounts.activeProfileID)
+                    }
+                }
             }
-            webBarButton("house", enabled: true) { model.loadHome() }
-            webBarButton("plus.bubble", enabled: true) {
+            webBarButton("square.and.arrow.down", title: "保存会话") {
+                Task { await accounts.saveCurrentSession(webView: model.webView) }
+            }
+            webBarButton("plus.bubble", title: "新会话") {
                 model.createSideChat { _ in }
             }
-            webBarButton("textformat.size.smaller", enabled: true) { model.adjustZoom(-0.1) }
-            webBarButton("textformat.size.larger", enabled: true) { model.adjustZoom(0.1) }
-            webBarButton("link", enabled: true) { model.copyCurrentURL() }
-            webBarButton("square.and.arrow.up", enabled: true) { model.shareCurrentPage() }
-            Menu {
-                Button {
-                    desktopUA.toggle()
-                    model.setDesktopUserAgent(desktopUA)
-                } label: {
-                    Label(desktopUA ? "切回移动版网页" : "桌面版网页", systemImage: "desktopcomputer")
-                }
-                Button {
-                    model.openInSafari()
-                } label: {
-                    Label("在 Safari 打开", systemImage: "safari")
-                }
-                Button {
-                    model.clearCache()
-                } label: {
-                    Label("清除网页缓存", systemImage: "sparkles")
-                }
-                Button {
-                    model.refreshChatList()
-                } label: {
-                    Label("刷新对话列表", systemImage: "list.bullet")
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.body)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .contentShape(Rectangle())
+            webBarButton("heart", title: "心跳") {
+                Task { await HeartbeatService.shared.beat() }
             }
+            webBarButton("arrow.triangle.2.circlepath", title: "轮巡") {
+                Task {
+                    if await accounts.switchToNext(webView: model.webView) {
+                        chatEngine.switchProfile(accounts.activeProfileID)
+                        model.loadIdentity(for: accounts.activeProfileID)
+                    }
+                }
+            }
+            webBarButton("gearshape", title: "设置") { selectedTab = .settings }
         }
         .padding(.horizontal, 4)
+        .padding(.vertical, 4)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }
 
-    private func webBarButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func webBarButton(_ icon: String, title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon)
-                .font(.body)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .contentShape(Rectangle())
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .font(.body)
+                Text(title)
+                    .font(.caption2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .contentShape(Rectangle())
         }
-        .disabled(!enabled)
-        .foregroundColor(enabled ? AppTheme.accent : Color.secondary.opacity(0.4))
+        .foregroundColor(AppTheme.accent)
     }
 
     private var tabBar: some View {

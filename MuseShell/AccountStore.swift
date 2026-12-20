@@ -107,6 +107,23 @@ final class AccountStore: ObservableObject {
     }
 
     /// 新增账号：保存当前账号，清空数据，进入登录页。
+    /// 保存当前账号会话（Cookie 存档），和竞品「保存会话」一样。
+    func saveCurrentSession(webView: WKWebView) async {
+        await saveCookies(for: activeProfileID, webView: webView)
+    }
+
+    /// 切到下一个账号（竞品底栏「下一个」）。
+    func switchToNext(webView: WKWebView) async -> Bool {
+        let sorted = sortedProfiles
+        guard sorted.count > 1,
+              let index = sorted.firstIndex(where: { $0.id == activeProfileID }) else {
+            return false
+        }
+        let next = sorted[(index + 1) % sorted.count]
+        await switchTo(next, webView: webView)
+        return true
+    }
+
     func addProfile(name: String, webView: WKWebView) async -> AccountProfile? {
         guard !isSwitching else { return nil }
         isSwitching = true
