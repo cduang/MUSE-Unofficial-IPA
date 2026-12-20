@@ -460,10 +460,8 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloa
     /// 网页渲染进程被系统回收（内存压力时常见）后页面会白屏
     /// 且不再渲染，划掉后台重进才恢复就是这个原因。直接重载。
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        Task { @MainActor in
-            parent.model.isLoading = true
-            parent.model.hasPageContent = false
-        }
+        model?.isLoading = true
+        model?.hasPageContent = false
         webView.reload()
     }
 
