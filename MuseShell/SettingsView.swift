@@ -218,6 +218,73 @@ struct SettingsView: View {
                 Text("从 GitHub Releases 检查 .tipa 新版，跳转巨魔商店下载安装，账号和数据保留。")
             }
 
+            Section("存储空间") {
+                ForEach(storage.entries) { entry in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.name)
+                            if let detail = entry.detail {
+                                Text(detail)
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                        }
+                        Spacer()
+                        Text(StorageManager.format(entry.bytes))
+                            .foregroundColor(.secondary)
+                    }
+                }
+                HStack {
+                    Text("总计").font(.body.weight(.semibold))
+                    Spacer()
+                    Text(StorageManager.format(storage.totalBytes))
+                        .font(.body.weight(.semibold))
+                }
+                if !storage.tipaFiles.isEmpty {
+                    ForEach(storage.tipaFiles, id: \.url) { tipa in
+                        HStack {
+                            Label(tipa.name, systemImage: "shippingbox")
+                                .lineLimit(1)
+                            Spacer()
+                            Text(StorageManager.format(tipa.bytes))
+                                .foregroundColor(.secondary)
+                        }
+                        .swipeActions {
+                            Button("删除", role: .destructive) {
+                                storage.deleteTipa(tipa.url)
+                            }
+                        }
+                    }
+                    Button(role: .destructive) {
+                        storage.deleteTipas()
+                    } label: {
+                        Label("删除全部下载的安装包", systemImage: "trash")
+                    }
+                }
+                Button {
+                    storage.clearCache()
+                } label: {
+                    HStack {
+                        Label("清理缓存（保留登录状态）", systemImage: "sparkles")
+                        Spacer()
+                        if storage.isWorking { ProgressView() }
+                    }
+                }
+                .disabled(storage.isWorking)
+                Button {
+                    storage.refresh()
+                } label: {
+                    Label("重新统计", systemImage: "arrow.clockwise")
+                }
+                if let message = storage.message {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
+            }
+
             Section("关于") {
                 LabeledContent("版本", value: versionText)
                 LabeledContent("最低系统", value: "iOS 16.0")
@@ -238,6 +305,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("设置")
+        .onAppear { storage.refresh() }
         .alert("添加账号", isPresented: $showAddAccount) {
             TextField("账号名称", text: $newAccountName)
             Button("取消", role: .cancel) {}

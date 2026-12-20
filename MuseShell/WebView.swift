@@ -16,6 +16,12 @@ final class WebViewModel: ObservableObject {
     @Published var isLoggedIn: Bool?
     @Published var identity: MuseIdentity = MuseIdentity()
     @Published var chatList: [ChatListItem] = []
+    @Published var isRefreshingChats = false
+    @Published var chatListStatus: String?
+    /// 最近一次对话列表抓取的诊断信息（链接样本、接口路径），
+    /// 抓不到时复制给开发者校准规则。
+    @Published var chatListDiagnostics: String = ""
+
     @Published var hasPageContent: Bool = false
     @Published var pageTextLength: Int = 0
 
@@ -164,47 +170,97 @@ final class WebViewModel: ObservableObject {
     }
 
     func refreshChatList() {
-        webView.evaluateJavaScript(Self.chatListScript) { [weak self] result, _ in
-            guard let self,
-                  let raw = result as? String,
-                  let data = raw.data(using: .utf8),
-                  let items = try? JSONDecoder().decode([ChatListItem].self, from: data) else { return }
-            DispatchQueue.main.async {
-                var seen = Set<String>()
-                var unique: [ChatListItem] = [ChatListItem(title: "主聊天", path: "/", isMain: true)]
-                seen.insert("/")
-                for item in items where !seen.contains(item.path) {
-                    seen.insert(item.path)
-                    unique.append(item)
+        guard !isRefreshingChats else { return }
+        isRefreshingChats = true
+        chatListStatus = "正在读取对话列表…"
+        // 先尝试打开侧边栏（旁聊列表通常在里面），等它渲染再抓。
+        webView.evaluateJavaScript(Self.openSidebarScript) { [weak self] _, _ in
+            guard let self else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                self.webView.evaluateJavaScript(Self.chatListScript) { [weak self] result, error in
+                    guard let self else { return }
+                    DispatchQueue.main.async {
+                        self.isRefreshingChats = false
+                        guard let raw = result as? String,
+                              let data = raw.data(using: .utf8),
+                              let payload = try? JSONDecoder().decode(ChatListPayload.self, from: data) else {
+                            self.chatListStatus = "读取失败：\(error?.localizedDescription ?? "页面未响应")"
+                            return
+                        }
+                        self.chatListDiagnostics = payload.diagnostics
+                        var seen = Set<String>(["/"])
+                        var unique: [ChatListItem] = [ChatListItem(title: "主聊天", path: "/", isMain: true)]
+                        for item in payload.items where !seen.contains(item.path) {
+                            seen.insert(item.path)
+                            unique.append(item)
+                        }
+                        self.chatList = unique
+                        let sideCount = unique.count - 1
+                        self.chatListStatus = sideCount > 0
+                            ? "已读取 \(sideCount) 个旁聊"
+                            : "没读到旁聊。先到网页页打开侧边栏确认旁聊在列表里，再回来刷新；还不行点下方复制诊断发我。"
+                    }
                 }
-                self.chatList = unique
             }
         }
     }
 
-    private static let chatListScript = """
+    private struct ChatListPayload: Decodable {
+        var items: [ChatListItem]
+        var diagnostics: String
+    }
+
+    private static let openSidebarScript = """
     (() => {
+      const selectors = [
+        'button[aria-label*="侧边栏"]', 'button[aria-label*="对话列表"]',
+        'button[aria-label*="菜单"]', 'button[aria-label*="Menu" i]',
+        'button[aria-label*="sidebar" i]', '[data-testid*="sidebar" i] button',
+        'button[aria-label*="历史"]', 'button[aria-label*="History" i]'
+      ];
+      for (const sel of selectors) {
+        const el = document.querySelector(sel);
+        if (el) { el.click(); return sel; }
+      }
+      return '';
+    })()
+    """
+
+    private static let chatListScript = #"""
+    (() => {
+      const items = [];
+      const seen = new Set();
+      const samples = [];
       try {
-        const items = [];
-        const seen = new Set();
         const anchors = Array.from(document.querySelectorAll('a[href]'));
         for (const a of anchors) {
           let url;
           try { url = new URL(a.href, location.origin); } catch (_) { continue; }
           if (url.origin !== location.origin) continue;
           const path = url.pathname;
-          if (!/^\\/(chat|c|s|thread|side-chats?)\\//.test(path)) continue;
+          if (samples.length < 40 && path.length > 1) samples.push(path);
+          const isChatPath = /^\/(chat|c|s|thread|side-chats?|conversation|conversations)\//.test(path)
+            || /\/chat\/[A-Za-z0-9-]{8,}/.test(path);
+          if (!isChatPath) continue;
           if (seen.has(path)) continue;
           seen.add(path);
-          let title = (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().split('\\n')[0].trim();
+          let title = (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().split('\n')[0].trim();
           if (!title) title = '旁聊';
           items.push({ title: title.slice(0, 60), path: path, isMain: false });
           if (items.length >= 80) break;
         }
-        return JSON.stringify(items);
-      } catch (_) { return JSON.stringify([]); }
+      } catch (_) {}
+      const diagnostics = [
+        'url: ' + location.href,
+        'title: ' + document.title,
+        'anchors: ' + document.querySelectorAll('a[href]').length,
+        'samplePaths: ' + samples.slice(0, 25).join(' | '),
+        'apiLog: ' + ((window.__museApiLog || []).slice(-25).join(' | ')),
+        'identity: ' + JSON.stringify(window.__museIdentity || {})
+      ].join('\n');
+      return JSON.stringify({ items: items, diagnostics: diagnostics });
     })()
-    """
+    """#
 
     /// 新建旁聊：点页面里的新建按钮，找不到就回首页让用户在网页里建。
     func createSideChat(completion: @escaping (Bool) -> Void) {
@@ -399,6 +455,16 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloa
                 self?.model?.checkForBlankPage()
             }
         }
+    }
+
+    /// 网页渲染进程被系统回收（内存压力时常见）后页面会白屏
+    /// 且不再渲染，划掉后台重进才恢复就是这个原因。直接重载。
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        Task { @MainActor in
+            parent.model.isLoading = true
+            parent.model.hasPageContent = false
+        }
+        webView.reload()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

@@ -68,9 +68,12 @@ enum IdentityScript {
           const userHint = /user|account|profile|owner|member/i.test(hint);
           const email = (typeof node.email === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(node.email)) ? node.email : null;
           if (email) save(null, null, email);
-          if (name && avatar && agentHint && !userHint) save(name, avatar, null);
-          else if (avatar && agentHint && !userHint) save(null, avatar, null);
-          else if (name && agentHint && !userHint) save(name, null, null);
+          const explicitName = ['assistantName','assistant_name','agentName','agent_name','museName','muse_name','companionName']
+            .some((k) => typeof node[k] === 'string' && node[k].trim());
+          const explicitAvatar = typeof node.avatarUrl === 'string' || typeof node.avatar_url === 'string';
+          if (!userHint && name && avatar && (agentHint || explicitName || explicitAvatar)) save(name, avatar, null);
+          else if (!userHint && avatar && (agentHint || explicitAvatar)) save(null, avatar, null);
+          else if (!userHint && name && (agentHint || explicitName)) save(name, null, null);
 
           for (const [k, v] of Object.entries(node)) {
             if (v && typeof v === 'object') scan(v, depth + 1, k);
@@ -78,7 +81,7 @@ enum IdentityScript {
         };
 
         const inspectText = (text) => {
-          if (!text || text.length > 2000000) return;
+          if (!text || text.length > 600000) return;
           if (!/avatar|displayName|assistantName|agentName|museName|email/i.test(text)) return;
           try { scan(JSON.parse(text), 0, ''); } catch (_) {
             for (const line of text.split('\n').slice(0, 60)) {
@@ -95,10 +98,20 @@ enum IdentityScript {
           window.fetch = function(input, init) {
             const p = origFetch(input, init);
             try {
+              const rawURL = typeof input === 'string' ? input : (input && input.url) || '';
+              try {
+                const u = new URL(rawURL, location.origin);
+                window.__museApiLog = window.__museApiLog || [];
+                if (!window.__museApiLog.includes(u.pathname)) {
+                  window.__museApiLog.push(u.pathname);
+                  if (window.__museApiLog.length > 80) window.__museApiLog.shift();
+                }
+              } catch (_) {}
               p.then((resp) => {
                 try {
                   const ct = (resp.headers && resp.headers.get ? (resp.headers.get('content-type') || '') : '').toLowerCase();
-                  if (ct.includes('json') && resp.clone) {
+                  const len = parseInt(resp.headers.get('content-length') || '0', 10);
+                  if (ct.includes('json') && resp.clone && (!len || len < 600000)) {
                     resp.clone().text().then(inspectText).catch(() => {});
                   }
                 } catch (_) {}
@@ -136,6 +149,31 @@ enum IdentityScript {
           if (match) result.email = match[0];
         }
         if (result.name && result.avatarUrl && result.email) return JSON.stringify(result);
+
+        if (!result.avatarUrl || !result.name) {
+          const texts = [];
+          document.querySelectorAll('script').forEach((el) => {
+            const t = el.textContent || '';
+            if (t.length < 2000000 && /avatar|assistantName|displayName/i.test(t)) texts.push(t);
+          });
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const v = localStorage.getItem(localStorage.key(i)) || '';
+              if (v.length < 500000 && /avatar/i.test(v)) texts.push(v);
+            }
+          } catch (_) {}
+          for (const t of texts) {
+            if (!result.avatarUrl) {
+              const m = t.match(/"avatar_?[Uu]rl"\s*:\s*"(https?:[^"]+)"/);
+              if (m) result.avatarUrl = m[1].replace(/\\\//g, '/');
+            }
+            if (!result.name) {
+              const m = t.match(/"(?:assistantName|agentName|museName|companionName)"\s*:\s*"([^"]{1,40})"/);
+              if (m) result.name = m[1];
+            }
+            if (result.avatarUrl && result.name) break;
+          }
+        }
 
         const imgs = Array.from(document.querySelectorAll('img'));
         for (const img of imgs) {

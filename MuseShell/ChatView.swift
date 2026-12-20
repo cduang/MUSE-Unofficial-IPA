@@ -44,7 +44,7 @@ struct ChatView: View {
                     DisclosureGroup(isExpanded: $sideChatsExpanded) {
                         let sideChats = model.chatList.filter { !$0.isMain }
                         if sideChats.isEmpty {
-                            Text("还没有读到旁聊。先在网页页打开一次侧边栏，再回来刷新。")
+                            Text(model.isRefreshingChats ? "正在读取…" : "还没有读到旁聊。点下方刷新列表；还不行先到网页页打开侧边栏确认旁聊在，再回来刷新。")
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
                         }
@@ -71,7 +71,26 @@ struct ChatView: View {
                     Button {
                         model.refreshChatList()
                     } label: {
-                        Label("刷新列表", systemImage: "arrow.clockwise")
+                        HStack {
+                            Label("刷新列表", systemImage: "arrow.clockwise")
+                            Spacer()
+                            if model.isRefreshingChats {
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(model.isRefreshingChats)
+                    if let status = model.chatListStatus {
+                        Text(status)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+                    if !model.chatListDiagnostics.isEmpty {
+                        Button {
+                            UIPasteboard.general.string = model.chatListDiagnostics
+                        } label: {
+                            Label("复制诊断信息", systemImage: "doc.on.doc")
+                        }
                     }
                 }
             }
