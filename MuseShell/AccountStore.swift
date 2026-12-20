@@ -222,6 +222,14 @@ final class AccountStore: ObservableObject {
         }
     }
 
+    func allCookies() async -> [HTTPCookie] {
+        await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+    }
+
+    func setCookie(_ cookie: HTTPCookie) async {
+        await WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie)
+    }
+
     private func saveProfiles() {
         if let data = try? JSONEncoder().encode(profiles) {
             try? data.write(to: profilesURL, options: .atomic)
