@@ -273,7 +273,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if let remaining = quota.snapshot?.planRemainingPercent {
+            if let remaining = quota.mainSnapshot?.planRemainingPercent {
                 Text("额度 \(remaining)%")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 8)
