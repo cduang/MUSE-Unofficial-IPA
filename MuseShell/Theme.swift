@@ -1,17 +1,21 @@
 import SwiftUI
 
 enum AppTheme {
-    static let accent = Color(red: 0.38, green: 0.34, blue: 0.92)
+    static let accent = Color(red: 0.45, green: 0.32, blue: 0.95)
+    static let accentPink = Color(red: 0.92, green: 0.30, blue: 0.62)
+    static let accentGradient = LinearGradient(
+        colors: [accent, accentPink],
+        startPoint: .leading, endPoint: .trailing)
     static let heroGradient = LinearGradient(
         colors: [
-            Color(red: 0.16, green: 0.13, blue: 0.38),
-            Color(red: 0.35, green: 0.28, blue: 0.85),
-            Color(red: 0.55, green: 0.35, blue: 0.95),
+            Color(red: 0.13, green: 0.10, blue: 0.32),
+            Color(red: 0.38, green: 0.26, blue: 0.88),
+            Color(red: 0.85, green: 0.32, blue: 0.62),
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
-    static let cardRadius: CGFloat = 20
+    static let cardRadius: CGFloat = 24
 
     static func quotaColor(remainingPercent: Int) -> Color {
         switch remainingPercent {
@@ -86,13 +90,13 @@ struct CardModifier: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    .fill(Color(.secondarySystemGroupedBackground))
+                    .fill(.ultraThinMaterial)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.05), lineWidth: 1)
+                    .stroke(LinearGradient(colors: [Color.white.opacity(0.35), AppTheme.accent.opacity(0.15)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
+            .shadow(color: AppTheme.accent.opacity(0.10), radius: 14, x: 0, y: 6)
     }
 }
 
@@ -112,11 +116,11 @@ struct QuotaBar: View {
                 Capsule()
                     .fill(Color.primary.opacity(0.08))
                 Capsule()
-                    .fill(AppTheme.quotaColor(remainingPercent: remainingPercent))
+                    .fill(remainingPercent < 30 ? AnyShapeStyle(AppTheme.quotaColor(remainingPercent: remainingPercent)) : AnyShapeStyle(AppTheme.accentGradient))
                     .frame(width: geometry.size.width * CGFloat(max(0, min(100, remainingPercent))) / 100)
             }
         }
-        .frame(height: 8)
+        .frame(height: 9)
         .animation(.easeInOut(duration: 0.4), value: remainingPercent)
     }
 }
@@ -133,5 +137,27 @@ struct SectionTitle: View {
                 .font(.headline)
             Spacer()
         }
+    }
+}
+
+/// 原生页背景：柔和的紫粉光晕，和官方 Muse 的粉紫气质一致，
+/// 深浅色都成立，不抢网页的戏。
+struct PageBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            Color(.systemGroupedBackground)
+            Circle()
+                .fill(AppTheme.accent.opacity(scheme == .dark ? 0.28 : 0.16))
+                .frame(width: 340, height: 340)
+                .blur(radius: 90)
+                .offset(x: -130, y: -260)
+            Circle()
+                .fill(AppTheme.accentPink.opacity(scheme == .dark ? 0.22 : 0.13))
+                .frame(width: 300, height: 300)
+                .blur(radius: 90)
+                .offset(x: 150, y: 320)
+        }
+        .ignoresSafeArea()
     }
 }

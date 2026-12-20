@@ -16,7 +16,7 @@ struct DashboardView: View {
             }
             .padding(16)
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .background(PageBackground())
         .navigationTitle("首页")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
