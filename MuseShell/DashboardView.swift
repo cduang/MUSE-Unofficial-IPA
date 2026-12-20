@@ -136,14 +136,6 @@ struct DashboardView: View {
                         remainingPercent: snapshot.extraRemainingPercent
                     )
                 }
-                if let subtext = snapshot.planSubtext, !subtext.isEmpty {
-                    LabeledContent("重置 / 到期", value: subtext)
-                        .font(.subheadline)
-                }
-                if snapshot.extraLabel != nil {
-                    LabeledContent("额外词元到期", value: snapshot.extraSubtext ?? "永不过期")
-                        .font(.subheadline)
-                }
                 Text("更新于 \(snapshot.checkedAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -162,25 +154,26 @@ struct DashboardView: View {
     }
 
     private func quotaRow(label: String, value: String, subtext: String?, remainingPercent: Int?) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(label)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .font(.subheadline.weight(.medium))
                 Spacer()
-                Text(value)
-                    .font(.headline)
                 if let remainingPercent {
                     Text("剩余 \(remainingPercent)%")
                         .font(.subheadline.bold())
                         .foregroundColor(AppTheme.quotaColor(remainingPercent: remainingPercent))
                 }
             }
+            Text(value)
+                .font(.caption)
+                .foregroundColor(.secondary)
             if let remainingPercent {
-                QuotaBar(remainingPercent: remainingPercent)
+                // 条显示已使用比例，和 muse-switcher 一致，不再满格误导。
+                QuotaBar(remainingPercent: 100 - remainingPercent)
             }
             if let subtext, !subtext.isEmpty {
-                Text(subtext)
+                Text(subtext == "Never expires" ? "永不过期" : subtext)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

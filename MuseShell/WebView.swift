@@ -180,6 +180,10 @@ final class WebViewModel: ObservableObject {
     }
 
     var museName: String {
+        if let name = identity.name,
+           ["空闲中", "在线", "忙碌", "离线", "工作中", "思考中"].contains(name) {
+            return "Muse"
+        }
         identity.name?.trimmingCharacters(in: .whitespaces).isEmpty == false
             ? identity.name! : "Amani"
     }

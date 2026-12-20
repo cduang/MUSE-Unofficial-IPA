@@ -152,6 +152,22 @@ enum IdentityScript {
           if (match) result.email = match[0];
         }
         if (badNames.includes(result.name)) result.name = null;
+        if (!result.email) {
+          try {
+            const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+            const pools = [document.cookie || '', document.body ? document.body.innerText.slice(0, 20000) : ''];
+            for (const store of [localStorage, sessionStorage]) {
+              for (let i = 0; i < store.length; i++) {
+                const v = store.getItem(store.key(i)) || '';
+                if (v.length < 200000) pools.push(v);
+              }
+            }
+            for (const pool of pools) {
+              const m = pool.match(emailRe);
+              if (m) { result.email = m[0]; break; }
+            }
+          } catch (e) {}
+        }
         if (result.name && result.avatarUrl && result.email) return JSON.stringify(result);
 
         if (!result.avatarUrl || !result.name) {
