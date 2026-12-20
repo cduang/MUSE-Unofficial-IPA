@@ -274,7 +274,7 @@ final class QuotaService: ObservableObject {
     /// so `checkedAt` is honest, and the install guard renamed to
     /// `__museQuotaRuntimeInstalled` so it cannot collide with a future
     /// runtime script. No page-detection matchers were translated or altered.
-    static let userScriptSource: String = #"""
+    nonisolated static let userScriptSource: String = #"""
     (() => {
       try {
         if (location.protocol !== 'https:') return;

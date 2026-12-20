@@ -122,7 +122,7 @@ final class ChatEngine: ObservableObject {
                 }
                 statusText = "正在发送…"
             }
-            outcome = await attemptSend(webView, sendJs: sendJs, jobId: jobID, attempts: 24)
+            outcome = await attemptSend(webView, sendJs: sendJs, jobID: jobID, attempts: 24)
         }
 
         switch outcome {
