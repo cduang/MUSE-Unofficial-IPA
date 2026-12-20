@@ -43,65 +43,8 @@ struct SettingsView: View {
         return "\(version) (\(build))"
     }
 
-    var body: some View {
-        Form {
-            Section {
-                ForEach(accounts.sortedProfiles) { profile in
-                    AccountRowView(
-                        profile: profile,
-                        identity: profile.id == accounts.activeProfileID
-                            ? model.identity
-                            : (model.cachedIdentity(for: profile.id) ?? MuseIdentity()),
-                        isActive: profile.id == accounts.activeProfileID,
-                        heartbeatStatus: heartbeat.status(for: profile.id),
-                        isSwitching: accounts.isSwitching,
-                        onTap: {
-                            Task {
-                                await accounts.switchTo(profile, webView: model.webView)
-                                onProfileChanged(accounts.activeProfileID)
-                            }
-                        },
-                        onRename: {
-                            renameText = profile.name
-                            renamingProfile = profile
-                        },
-                        onSetMain: { accounts.setMain(profile) },
-                        onDelete: { accounts.deleteProfile(profile) }
-                    )
-                }
-                Button {
-                    newAccountName = ""
-                    showAddAccount = true
-                } label: {
-                    Label("添加账号", systemImage: "plus.circle.fill")
-                }
-                .disabled(accounts.isSwitching)
-            } header: {
-                Text("账号")
-            } footer: {
-                Text("每个账号的登录 Cookie 和聊天记录单独保存，切换时自动存档恢复，不用重新登录。同一时间只有一个账号在线，切换后页面会重新加载。添加账号后去网页页登录新账号。")
-            }
-
-            Section("外观") {
-                Picker("主题", selection: $appearance) {
-                    Text("跟随系统").tag("system")
-                    Text("浅色").tag("light")
-                    Text("深色").tag("dark")
-                }
-                .pickerStyle(.segmented)
-            }
-
-            Section {
-                Toggle("桌面版网页", isOn: $desktopUA)
-                    .onChange(of: desktopUA) { enabled in
-                        model.setDesktopUserAgent(enabled)
-                    }
-            } header: {
-                Text("网页")
-            } footer: {
-                Text("开启后以桌面浏览器身份加载 muse.ai，界面信息更全，但字会更小。切换后页面会自动刷新。")
-            }
-
+    @ViewBuilder
+    private var cookieBackupSection: some View {
             Section("Cookie 与备份") {
                 Button("导出 Cookie 到剪贴板") {
                     Task {
@@ -167,6 +110,69 @@ struct SettingsView: View {
                         .foregroundColor(.secondary)
                 }
             }
+
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(accounts.sortedProfiles) { profile in
+                    AccountRowView(
+                        profile: profile,
+                        identity: profile.id == accounts.activeProfileID
+                            ? model.identity
+                            : (model.cachedIdentity(for: profile.id) ?? MuseIdentity()),
+                        isActive: profile.id == accounts.activeProfileID,
+                        heartbeatStatus: heartbeat.status(for: profile.id),
+                        isSwitching: accounts.isSwitching,
+                        onTap: {
+                            Task {
+                                await accounts.switchTo(profile, webView: model.webView)
+                                onProfileChanged(accounts.activeProfileID)
+                            }
+                        },
+                        onRename: {
+                            renameText = profile.name
+                            renamingProfile = profile
+                        },
+                        onSetMain: { accounts.setMain(profile) },
+                        onDelete: { accounts.deleteProfile(profile) }
+                    )
+                }
+                Button {
+                    newAccountName = ""
+                    showAddAccount = true
+                } label: {
+                    Label("添加账号", systemImage: "plus.circle.fill")
+                }
+                .disabled(accounts.isSwitching)
+            } header: {
+                Text("账号")
+            } footer: {
+                Text("每个账号的登录 Cookie 和聊天记录单独保存，切换时自动存档恢复，不用重新登录。同一时间只有一个账号在线，切换后页面会重新加载。添加账号后去网页页登录新账号。")
+            }
+
+            Section("外观") {
+                Picker("主题", selection: $appearance) {
+                    Text("跟随系统").tag("system")
+                    Text("浅色").tag("light")
+                    Text("深色").tag("dark")
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section {
+                Toggle("桌面版网页", isOn: $desktopUA)
+                    .onChange(of: desktopUA) { enabled in
+                        model.setDesktopUserAgent(enabled)
+                    }
+            } header: {
+                Text("网页")
+            } footer: {
+                Text("开启后以桌面浏览器身份加载 muse.ai，界面信息更全，但字会更小。切换后页面会自动刷新。")
+            }
+
+            cookieBackupSection
 
             Section("数据") {
                 Button("清除网页缓存") {

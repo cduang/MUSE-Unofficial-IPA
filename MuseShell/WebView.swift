@@ -97,10 +97,6 @@ final class WebViewModel: ObservableObject {
         webView.configuration.userContentController.addUserScript(
             WKUserScript(source: Self.messageWatcherScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
-        coordinator.model = self
-        let refresh = UIRefreshControl()
-        refresh.addTarget(coordinator, action: #selector(Coordinator.pullRefresh(_:)), for: .valueChanged)
-        webView.scrollView.refreshControl = refresh
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
         coordinator.observe(webView)
