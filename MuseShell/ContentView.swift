@@ -69,10 +69,9 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                if selectedTab == .muse {
-                    webBottomBar
+                if selectedTab != .muse {
+                    tabBar
                 }
-                tabBar
             }
 
             if !appLock.isUnlocked {
@@ -243,57 +242,50 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
+    /// 和竞品一样的顶栏：返回 / 轮巡 / 账号名 / 下一个 / 刷新 / 保存会话。
+    /// 网页本身全高显示，muse.ai 官方底栏（聊天/动态/点子/目标/文件库）不被遮挡。
     private var toolbar: some View {
-        HStack(spacing: 4) {
-            toolbarButton(systemImage: "chevron.left", enabled: model.canGoBack) {
-                model.goBack()
-            }
-            toolbarButton(systemImage: "chevron.right", enabled: model.canGoForward) {
-                model.goForward()
-            }
-
-            VStack(spacing: 1) {
-                Text(model.pageTitle.isEmpty ? "Muse" : model.pageTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Text(model.currentURL?.host ?? "muse.ai")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-
-            toolbarButton(systemImage: "arrow.clockwise", enabled: true) {
-                model.reload()
-            }
-            Menu {
-                Button {
-                    model.loadHome()
-                } label: {
-                    Label("回到对话首页", systemImage: "house")
-                }
-                Button {
-                    model.shareCurrentPage()
-                } label: {
-                    Label("分享当前页", systemImage: "square.and.arrow.up")
-                }
-                Button {
-                    model.openInSafari()
-                } label: {
-                    Label("在 Safari 打开", systemImage: "safari")
-                }
+        HStack(spacing: 14) {
+            Button {
+                selectedTab = .chat
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.body)
-                    .frame(width: 38, height: 38)
-                    .contentShape(Rectangle())
+                HStack(spacing: 2) {
+                    Image(systemName: "chevron.left")
+                    Text("返回")
+                }
+            }
+            Button("轮巡") { switchNextAccount() }
+            Text(currentAccountName)
+                .font(.headline)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+            Button("下一个") { switchNextAccount() }
+            Button {
+                model.reload()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            Button("保存会话") {
+                Task { await accounts.saveCurrentSession(webView: model.webView) }
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .font(.body)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .background(.bar)
-        .overlay(alignment: .bottom) {
-            Divider()
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private var currentAccountName: String {
+        accounts.sortedProfiles.first { $0.id == accounts.activeProfileID }?.name ?? "Muse"
+    }
+
+    private func switchNextAccount() {
+        Task {
+            if await accounts.switchToNext(webView: model.webView) {
+                chatEngine.switchProfile(accounts.activeProfileID)
+                model.loadIdentity(for: accounts.activeProfileID)
+            }
         }
     }
 
