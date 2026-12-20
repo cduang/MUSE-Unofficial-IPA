@@ -1,0 +1,253 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7406E2D587A15F5A768BC865 /* MuseShellApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDA79D4849FEA9E0A5A3781 /* MuseShellApp.swift */; };
+		C27FF33D1EA080D9DDFAB414 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A3DE6591ADF44C77A4B29EE /* ContentView.swift */; };
+		701102A96FD3D9552EA3E336 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B04C284324AA4227BE7E482 /* WebView.swift */; };
+		95CC99B94418561B726F45F7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */; };
+		BF3F8923DAB8BF3BD59913A0 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2700370346CE6C8C04A9D2E4 /* WebKit.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4EDA79D4849FEA9E0A5A3781 /* MuseShellApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuseShellApp.swift; sourceTree = "<group>"; };
+		6A3DE6591ADF44C77A4B29EE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		0B04C284324AA4227BE7E482 /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
+		D785A1DD2129A0B2CC48B814 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CFF622E701C499FF70E3A01E /* MuseShell.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MuseShell.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2700370346CE6C8C04A9D2E4 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8A8F1BE69614CF6600FA21F5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF3F8923DAB8BF3BD59913A0 /* WebKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A6CB719E539AC268F881432A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CFF622E701C499FF70E3A01E /* MuseShell.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BCF51AF60DE92BD9BB4247B9 = {
+			isa = PBXGroup;
+			children = (
+				D2C722D27475E48EE681979B /* MuseShell */,
+				A6CB719E539AC268F881432A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D2C722D27475E48EE681979B /* MuseShell */ = {
+			isa = PBXGroup;
+			children = (
+				4EDA79D4849FEA9E0A5A3781 /* MuseShellApp.swift */,
+				6A3DE6591ADF44C77A4B29EE /* ContentView.swift */,
+				0B04C284324AA4227BE7E482 /* WebView.swift */,
+				3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */,
+				D785A1DD2129A0B2CC48B814 /* Info.plist */,
+			);
+			path = MuseShell;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DC793CD81107F1D69B44570F /* MuseShell */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 45AA70C26F128DF951DBFD4E /* Build configuration list for PBXNativeTarget "MuseShell" */;
+			buildPhases = (
+				C31F05C33AA3DB7302B387F4 /* Sources */,
+				8A8F1BE69614CF6600FA21F5 /* Frameworks */,
+				F902C483727B89FABC76C3B1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MuseShell;
+			productName = MuseShell;
+			productReference = CFF622E701C499FF70E3A01E /* MuseShell.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		9957026685FFF8E544229059 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					DC793CD81107F1D69B44570F = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = D1396F2F40662DABE4D41D33 /* Build configuration list for PBXProject "MuseShell" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = BCF51AF60DE92BD9BB4247B9;
+			productRefGroup = A6CB719E539AC268F881432A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DC793CD81107F1D69B44570F /* MuseShell */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F902C483727B89FABC76C3B1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				95CC99B94418561B726F45F7 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C31F05C33AA3DB7302B387F4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7406E2D587A15F5A768BC865 /* MuseShellApp.swift in Sources */,
+				C27FF33D1EA080D9DDFAB414 /* ContentView.swift in Sources */,
+				701102A96FD3D9552EA3E336 /* WebView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		6175E279EA5A7C5348E80717 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		F955DB88EBF823C38592B879 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C74ECFF4CE5B552E7193935A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = MuseShell/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		30333E9E2EC80F806B23439B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = MuseShell/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D1396F2F40662DABE4D41D33 /* Build configuration list for PBXProject "MuseShell" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6175E279EA5A7C5348E80717 /* Debug */,
+				F955DB88EBF823C38592B879 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		45AA70C26F128DF951DBFD4E /* Build configuration list for PBXNativeTarget "MuseShell" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C74ECFF4CE5B552E7193935A /* Debug */,
+				30333E9E2EC80F806B23439B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 9957026685FFF8E544229059 /* Project object */;
+}
