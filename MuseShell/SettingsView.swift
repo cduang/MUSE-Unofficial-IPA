@@ -22,6 +22,8 @@ struct SettingsView: View {
     @AppStorage("autoCheckUpdate") private var autoCheckUpdate = true
     @AppStorage("replyNotification") private var replyNotification = false
     @AppStorage("heartbeatEnabled") private var heartbeatEnabled = true
+    @AppStorage("autoApprove") private var autoApprove = false
+    @State private var backupStatus = ""
     @ObservedObject private var heartbeat = HeartbeatService.shared
 
     private var diagnosticsText: String {
@@ -98,6 +100,72 @@ struct SettingsView: View {
                 Text("网页")
             } footer: {
                 Text("开启后以桌面浏览器身份加载 muse.ai，界面信息更全，但字会更小。切换后页面会自动刷新。")
+            }
+
+            Section("Cookie 与备份") {
+                Button("导出 Cookie 到剪贴板") {
+                    Task {
+                        let cookies = await accounts.allCookies()
+                        let items = cookies.map { ["name": $0.name, "value": $0.value, "domain": $0.domain, "path": $0.path] }
+                        if let data = try? JSONSerialization.data(withJSONObject: items),
+                           let text = String(data: data, encoding: .utf8) {
+                            UIPasteboard.general.string = text
+                            backupStatus = "已导出 \(items.count) 个 Cookie"
+                        }
+                    }
+                }
+                Button("从剪贴板导入 Cookie") {
+                    Task {
+                        guard let text = UIPasteboard.general.string,
+                              let data = text.data(using: .utf8),
+                              let items = try? JSONSerialization.jsonObject(with: data) as? [[String: String]] else {
+                            backupStatus = "剪贴板里没有有效的 Cookie JSON"
+                            return
+                        }
+                        var count = 0
+                        for item in items {
+                            if let name = item["name"], let value = item["value"],
+                               let cookie = HTTPCookie(properties: [
+                                   .name: name, .value: value,
+                                   .domain: item["domain"] ?? ".muse.ai",
+                                   .path: item["path"] ?? "/",
+                               ]) {
+                                await accounts.setCookie(cookie)
+                                count += 1
+                            }
+                        }
+                        backupStatus = "已导入 \(count) 个 Cookie，刷新网页生效"
+                        model.reload()
+                    }
+                }
+                Button("导出账号备份文件") {
+                    Task {
+                        let cookies = await accounts.allCookies()
+                        let backup: [String: Any] = [
+                            "version": 1,
+                            "exportedAt": ISO8601DateFormatter().string(from: Date()),
+                            "profiles": accounts.sortedProfiles.map { ["id": $0.id, "name": $0.name] },
+                            "cookies": cookies.map { ["name": $0.name, "value": $0.value, "domain": $0.domain, "path": $0.path] },
+                        ]
+                        if let data = try? JSONSerialization.data(withJSONObject: backup, options: [.prettyPrinted]) {
+                            let url = FileManager.default.temporaryDirectory
+                                .appendingPathComponent("muse-backup.json")
+                            try? data.write(to: url)
+                            let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                            UIApplication.shared.connectedScenes
+                                .compactMap { $0 as? UIWindowScene }
+                                .first?.windows.first?.rootViewController?
+                                .present(vc, animated: true)
+                            backupStatus = "备份约 \(data.count / 1024) KB，分享时选存到文件可放 iCloud Drive"
+                        }
+                    }
+                }
+                Toggle("自动审批工具调用", isOn: $autoApprove)
+                if !backupStatus.isEmpty {
+                    Text(backupStatus)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
             }
 
             Section("数据") {
