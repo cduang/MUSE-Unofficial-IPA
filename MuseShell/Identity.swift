@@ -1,0 +1,157 @@
+import Foundation
+
+/// Muse 的名字和头像，从 muse.ai 页面同步。
+/// 来源按优先级：页面接口返回的 JSON（fetch/WebSocket 钩子扫描）、
+/// 页面 DOM 里的头像图和相邻文字、本地缓存。
+struct MuseIdentity: Codable, Equatable {
+    var name: String?
+    var avatarURL: String?
+}
+
+enum IdentityScript {
+    /// 文档开始注入：钩住 fetch 和 WebSocket 的 JSON，
+    /// 扫描里面像 Muse 身份的对象，存到 window.__museIdentity
+    /// 和 localStorage。只读，不改页面数据。
+    static let source = #"""
+    (() => {
+      try {
+        if (window.__museIdentityInstalled) return;
+        window.__museIdentityInstalled = true;
+        const KEY = '__muse_identity_v1__';
+        try {
+          const cached = localStorage.getItem(KEY);
+          if (cached) window.__museIdentity = JSON.parse(cached);
+        } catch (_) {}
+
+        const nameKeys = ['assistantName','assistant_name','agentName','agent_name','museName','muse_name','companionName','displayName','display_name','name'];
+        const avatarKeys = ['avatarUrl','avatar_url','avatar','profileImageUrl','profile_image_url','imageUrl','image_url','photoUrl','photo_url','picture'];
+        const looksLikeImage = (v) => typeof v === 'string' && /^https?:\/\//.test(v) &&
+          (/(\.png|\.jpe?g|\.webp|\.gif)(\?|$)/i.test(v) || /avatar|profile|photo|image/i.test(v));
+
+        const save = (name, avatar) => {
+          if (!name && !avatar) return;
+          const current = window.__museIdentity || {};
+          const next = {
+            name: name || current.name || null,
+            avatarUrl: avatar || current.avatarUrl || null
+          };
+          if (next.name === current.name && next.avatarUrl === current.avatarUrl) return;
+          window.__museIdentity = next;
+          try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (_) {}
+        };
+
+        const scan = (node, depth, contextHint) => {
+          if (!node || typeof node !== 'object' || depth > 6) return;
+          if (Array.isArray(node)) {
+            for (const item of node.slice(0, 40)) scan(item, depth + 1, contextHint);
+            return;
+          }
+          let name = null, avatar = null;
+          for (const k of nameKeys) {
+            if (typeof node[k] === 'string' && node[k].trim() && node[k].length <= 40) { name = node[k].trim(); break; }
+          }
+          for (const k of avatarKeys) {
+            if (looksLikeImage(node[k])) { avatar = node[k]; break; }
+          }
+          // 名字和头像同时出现、且上下文像助手身份时才采信，
+          // 避免把用户自己的名字头像当成 Muse 的。
+          const hint = contextHint || '';
+          const agentHint = /assistant|agent|muse|companion|bot/i.test(hint);
+          const userHint = /user|account|profile|owner|member/i.test(hint);
+          if (name && avatar && agentHint && !userHint) save(name, avatar);
+          else if (avatar && agentHint && !userHint) save(null, avatar);
+          else if (name && agentHint && !userHint) save(name, null);
+
+          for (const [k, v] of Object.entries(node)) {
+            if (v && typeof v === 'object') scan(v, depth + 1, k);
+          }
+        };
+
+        const inspectText = (text) => {
+          if (!text || text.length > 2000000) return;
+          if (!/avatar|displayName|assistantName|agentName|museName/i.test(text)) return;
+          try { scan(JSON.parse(text), 0, ''); } catch (_) {
+            for (const line of text.split('\n').slice(0, 60)) {
+              const trimmed = line.replace(/^data:\s*/, '').trim();
+              if (trimmed.startsWith('{')) {
+                try { scan(JSON.parse(trimmed), 0, ''); } catch (_) {}
+              }
+            }
+          }
+        };
+
+        if (typeof window.fetch === 'function') {
+          const origFetch = window.fetch.bind(window);
+          window.fetch = function(input, init) {
+            const p = origFetch(input, init);
+            try {
+              p.then((resp) => {
+                try {
+                  const ct = (resp.headers && resp.headers.get ? (resp.headers.get('content-type') || '') : '').toLowerCase();
+                  if (ct.includes('json') && resp.clone) {
+                    resp.clone().text().then(inspectText).catch(() => {});
+                  }
+                } catch (_) {}
+              }).catch(() => {});
+            } catch (_) {}
+            return p;
+          };
+        }
+
+        const OrigWS = window.WebSocket;
+        if (OrigWS) {
+          window.WebSocket = function(url, protocols) {
+            const ws = protocols ? new OrigWS(url, protocols) : new OrigWS(url);
+            try {
+              ws.addEventListener('message', (event) => {
+                if (typeof event.data === 'string') inspectText(event.data);
+              });
+            } catch (_) {}
+            return ws;
+          };
+          window.WebSocket.prototype = OrigWS.prototype;
+          Object.assign(window.WebSocket, OrigWS);
+        }
+      } catch (_) {}
+    })();
+    """#
+
+    /// DOM 兜底扫描：找头像图和它附近的名字文字。
+    static let domScan = #"""
+    (() => {
+      try {
+        let result = window.__museIdentity || {};
+        if (result.name && result.avatarUrl) return JSON.stringify(result);
+
+        const imgs = Array.from(document.querySelectorAll('img'));
+        for (const img of imgs) {
+          const src = img.currentSrc || img.src || '';
+          const alt = (img.alt || '').toLowerCase();
+          const r = img.getBoundingClientRect();
+          if (!src.startsWith('http')) continue;
+          if (r.width < 20 || r.width > 160 || Math.abs(r.width - r.height) > 8) continue;
+          const hint = alt + ' ' + (img.className || '');
+          if (!/avatar|muse|assistant|profile/.test(hint) && r.top > 220) continue;
+          if (!result.avatarUrl) result.avatarUrl = src;
+          if (!result.name) {
+            let node = img;
+            for (let i = 0; i < 4 && node; i++) {
+              node = node.parentElement;
+              if (!node) break;
+              const texts = Array.from(node.querySelectorAll('span,div,p'))
+                .map((el) => (el.innerText || '').trim())
+                .filter((t) => t && t.length <= 30 && !/muse\.ai|feed|ideas|goals|library|chat/i.test(t));
+              if (texts.length > 0) { result.name = texts[0]; break; }
+            }
+          }
+          if (result.name && result.avatarUrl) break;
+        }
+        if (result.name || result.avatarUrl) {
+          window.__museIdentity = result;
+          try { localStorage.setItem('__muse_identity_v1__', JSON.stringify(result)); } catch (_) {}
+        }
+        return JSON.stringify(result);
+      } catch (_) { return JSON.stringify({}); }
+    })()
+    """#
+}

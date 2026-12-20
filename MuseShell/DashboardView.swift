@@ -44,9 +44,9 @@ struct DashboardView: View {
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                AvatarView(size: 58)
+                AvatarView(size: 58, avatarURL: model.identity.avatarURL)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(greeting)，我是 Amani")
+                    Text("\(greeting)，我是 \(model.museName)")
                         .font(.title3.bold())
                         .foregroundColor(.white)
                     HStack(spacing: 6) {

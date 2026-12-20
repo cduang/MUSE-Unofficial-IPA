@@ -113,7 +113,6 @@ struct ContentView: View {
             toolbar
             ZStack {
                 MuseWebView(model: model)
-                    .ignoresSafeArea(.container, edges: .bottom)
 
                 if model.isLoading && model.progress < 1 {
                     VStack {
@@ -124,12 +123,32 @@ struct ContentView: View {
                     }
                 }
 
+                if !model.hasPageContent && model.errorMessage == nil {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text(model.isLoading ? "正在加载 muse.ai…" : "页面还没渲染出来，正在恢复…")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        Button("重新加载") {
+                            model.reload()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+
                 if let message = model.errorMessage {
                     errorCard(message: message)
                 }
             }
         }
         .background(Color(.systemBackground))
+        .onAppear {
+            model.wakePage()
+            model.refreshIdentity()
+            model.refreshChatList()
+        }
     }
 
     private var toolbar: some View {

@@ -6,6 +6,9 @@ struct ChatView: View {
     var onOpenWeb: () -> Void
 
     @State private var draft = ""
+    @State private var showChatList = false
+    @State private var selectedPath = "/"
+    @State private var sideChatsExpanded = true
     @FocusState private var inputFocused: Bool
 
     var body: some View {
@@ -21,6 +24,111 @@ struct ChatView: View {
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .onAppear {
             model.refreshAuthStatus()
+            model.refreshIdentity()
+            model.refreshChatList()
+        }
+        .sheet(isPresented: $showChatList) {
+            chatListSheet
+        }
+    }
+
+    // MARK: - 对话列表
+
+    private var chatListSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    chatRow(ChatListItem(title: "主聊天", path: "/", isMain: true))
+                }
+                Section {
+                    DisclosureGroup(isExpanded: $sideChatsExpanded) {
+                        let sideChats = model.chatList.filter { !$0.isMain }
+                        if sideChats.isEmpty {
+                            Text("还没有读到旁聊。先在网页页打开一次侧边栏，再回来刷新。")
+                                .font(.footnote)
+                                .foregroundColor(.secondary)
+                        }
+                        ForEach(sideChats) { item in
+                            chatRow(item)
+                        }
+                    } label: {
+                        HStack {
+                            Text("旁聊")
+                                .font(.headline)
+                            Spacer()
+                            Text("\(model.chatList.filter { !$0.isMain }.count)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                Section {
+                    Button {
+                        createSideChat()
+                    } label: {
+                        Label("新建旁聊", systemImage: "plus.circle.fill")
+                    }
+                    Button {
+                        model.refreshChatList()
+                    } label: {
+                        Label("刷新列表", systemImage: "arrow.clockwise")
+                    }
+                }
+            }
+            .navigationTitle("对话")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { showChatList = false }
+                }
+            }
+            .onAppear {
+                model.refreshChatList()
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func chatRow(_ item: ChatListItem) -> some View {
+        Button {
+            selectChat(item)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: item.isMain ? "bubble.left.and.bubble.right.fill" : "text.bubble.fill")
+                    .foregroundColor(AppTheme.accent)
+                Text(item.title)
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                Spacer()
+                if selectedPath == item.path {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(AppTheme.accent)
+                }
+            }
+        }
+        .disabled(engine.isWorking)
+    }
+
+    private func selectChat(_ item: ChatListItem) {
+        selectedPath = item.path
+        engine.switchThread(item.path)
+        model.open(path: item.path)
+        showChatList = false
+    }
+
+    private func createSideChat() {
+        model.createSideChat { clicked in
+            if clicked {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    let path = model.currentURL?.path ?? "/"
+                    selectedPath = path
+                    engine.switchThread(path)
+                    model.refreshChatList()
+                }
+            } else {
+                onOpenWeb()
+            }
+            showChatList = false
         }
     }
 
@@ -28,9 +136,17 @@ struct ChatView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            AvatarView(size: 42)
+            Button {
+                model.refreshChatList()
+                showChatList = true
+            } label: {
+                Image(systemName: "list.bullet")
+                    .font(.title3)
+                    .foregroundColor(AppTheme.accent)
+            }
+            AvatarView(size: 42, avatarURL: model.identity.avatarURL)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Amani")
+                Text(model.museName)
                     .font(.headline)
                 HStack(spacing: 5) {
                     Circle()
@@ -99,7 +215,7 @@ struct ChatView: View {
         VStack(spacing: 14) {
             AvatarView(size: 76)
                 .padding(.top, 48)
-            Text("和 Amani 聊聊")
+            Text("和 \(model.museName) 聊聊")
                 .font(.title3.bold())
             Text("这是原生聊天界面，消息发到你自己的 Muse。\n审批、文件和作品在网页页处理。")
                 .font(.subheadline)
@@ -156,7 +272,7 @@ struct ChatView: View {
 
     private var inputBar: some View {
         HStack(alignment: .bottom, spacing: 10) {
-            TextField("给 Amani 发消息…", text: $draft, axis: .vertical)
+            TextField("给 \(model.museName) 发消息…", text: $draft, axis: .vertical)
                 .lineLimit(1...5)
                 .focused($inputFocused)
                 .padding(.horizontal, 14)

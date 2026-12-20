@@ -36,11 +36,14 @@ final class ChatEngine: ObservableObject {
 
     private var currentTask: Task<Void, Never>?
     private var historyURL: URL
+    private var profileID: String
+    private(set) var threadPath: String = "/"
+
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        let profileID = UserDefaults.standard.string(forKey: "activeProfileID") ?? "main"
+        profileID = UserDefaults.standard.string(forKey: "activeProfileID") ?? "main"
         historyURL = support.appendingPathComponent("chat-history-\(profileID).json")
         loadHistory()
     }
@@ -89,10 +92,31 @@ final class ChatEngine: ObservableObject {
 
     /// 切换账号后加载该账号自己的聊天记录。
     func switchProfile(_ profileID: String) {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        historyURL = support.appendingPathComponent("chat-history-\(profileID).json")
+        self.profileID = profileID
+        threadPath = "/"
+        historyURL = Self.historyURL(profileID: profileID, threadPath: "/")
         messages = []
         loadHistory()
+    }
+
+    /// 切换对话（主聊天/旁聊），本地记录按对话分文件。
+    func switchThread(_ path: String) {
+        guard !isWorking else { return }
+        threadPath = path
+        historyURL = Self.historyURL(profileID: profileID, threadPath: path)
+        messages = []
+        loadHistory()
+    }
+
+    private static func historyURL(profileID: String, threadPath: String) -> URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        if threadPath == "/" {
+            return support.appendingPathComponent("chat-history-\(profileID).json")
+        }
+        let sanitized = threadPath
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            .replacingOccurrences(of: "/", with: "-")
+        return support.appendingPathComponent("chat-history-\(profileID)-\(sanitized).json")
     }
 
     func clearHistory() {

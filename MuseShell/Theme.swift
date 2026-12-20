@@ -45,8 +45,30 @@ struct SparkMark: Shape {
 
 struct AvatarView: View {
     var size: CGFloat = 56
+    var avatarURL: String?
 
     var body: some View {
+        Group {
+            if let avatarURL, let url = URL(string: avatarURL) {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        fallback
+                    }
+                }
+            } else {
+                fallback
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .shadow(color: AppTheme.accent.opacity(0.35), radius: 10, x: 0, y: 4)
+    }
+
+    private var fallback: some View {
         ZStack {
             Circle()
                 .fill(AppTheme.heroGradient)
@@ -54,8 +76,6 @@ struct AvatarView: View {
                 .fill(Color.white)
                 .frame(width: size * 0.55, height: size * 0.55)
         }
-        .frame(width: size, height: size)
-        .shadow(color: AppTheme.accent.opacity(0.35), radius: 10, x: 0, y: 4)
     }
 }
 

@@ -14,6 +14,10 @@ final class WebViewModel: ObservableObject {
     @Published var currentURL: URL?
     @Published var pageTitle: String = ""
     @Published var isLoggedIn: Bool?
+    @Published var identity: MuseIdentity = MuseIdentity()
+    @Published var chatList: [ChatListItem] = []
+    @Published var hasPageContent: Bool = false
+    @Published var pageTextLength: Int = 0
 
     let webView: WKWebView
     private let coordinator: Coordinator
@@ -29,19 +33,9 @@ final class WebViewModel: ObservableObject {
         // 在 UA 后面补上 Safari 标识，让网站按移动版 Safari 正常下发页面。
         configuration.applicationNameForUserAgent = "Version/16.4 Safari/604.1"
         configuration.suppressesIncrementalRendering = false
-        // 页面在原生标签页后面挂载时，WKWebView 会把页面当作
-        // 不可见，rAF 和定时器被节流，SPA 容易白屏/变慢。
-        // 注入可见性伪装和 rAF 垫片，让页面一直按前台运行。
         configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Self.visibilityScript,
-                injectionTime: .atDocumentStart,
-                forMainFrameOnly: true
-            )
-        )
-        configuration.userContentController.addUserScript(
-            WKUserScript(
-                source: ChatScripts.backgroundRafInitJs,
+                source: IdentityScript.source,
                 injectionTime: .atDocumentStart,
                 forMainFrameOnly: true
             )
@@ -61,7 +55,6 @@ final class WebViewModel: ObservableObject {
         webView.isOpaque = true
         webView.scrollView.keyboardDismissMode = .interactive
         webView.scrollView.decelerationRate = .normal
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .systemBackground
         webView.scrollView.backgroundColor = .systemBackground
         if UserDefaults.standard.bool(forKey: "desktopUA") {
@@ -76,19 +69,13 @@ final class WebViewModel: ObservableObject {
         webView.uiDelegate = coordinator
         coordinator.observe(webView)
 
+        if let data = UserDefaults.standard.data(forKey: "museIdentity"),
+           let cached = try? JSONDecoder().decode(MuseIdentity.self, from: data) {
+            identity = cached
+        }
         webView.load(URLRequest(url: Self.homeURL))
         startAuthPolling()
     }
-
-    private static let visibilityScript = """
-    (() => {
-      try {
-        Object.defineProperty(document, 'hidden', { get: () => false });
-        Object.defineProperty(document, 'visibilityState', { get: () => 'visible' });
-        document.hasFocus = () => true;
-      } catch (_) {}
-    })();
-    """
 
     private var authTimer: Timer?
 
@@ -99,6 +86,8 @@ final class WebViewModel: ObservableObject {
         authTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.refreshAuthStatus()
+                self?.refreshIdentity()
+                self?.checkPageContent()
             }
         }
     }
@@ -127,6 +116,127 @@ final class WebViewModel: ObservableObject {
     }
 
     func loadHome() { open(path: "/") }
+
+    var museName: String {
+        identity.name?.trimmingCharacters(in: .whitespaces).isEmpty == false
+            ? identity.name! : "Amani"
+    }
+
+    func refreshIdentity() {
+        webView.evaluateJavaScript(IdentityScript.domScan) { [weak self] result, _ in
+            guard let self,
+                  let raw = result as? String,
+                  let data = raw.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode(MuseIdentity.self, from: data) else { return }
+            DispatchQueue.main.async {
+                var merged = self.identity
+                if let name = decoded.name, !name.isEmpty { merged.name = name }
+                if let avatar = decoded.avatarURL, !avatar.isEmpty { merged.avatarURL = avatar }
+                if merged != self.identity {
+                    self.identity = merged
+                    if let encoded = try? JSONEncoder().encode(merged) {
+                        UserDefaults.standard.set(encoded, forKey: "museIdentity")
+                    }
+                }
+            }
+        }
+    }
+
+    func refreshChatList() {
+        webView.evaluateJavaScript(Self.chatListScript) { [weak self] result, _ in
+            guard let self,
+                  let raw = result as? String,
+                  let data = raw.data(using: .utf8),
+                  let items = try? JSONDecoder().decode([ChatListItem].self, from: data) else { return }
+            DispatchQueue.main.async {
+                var seen = Set<String>()
+                var unique: [ChatListItem] = [ChatListItem(title: "主聊天", path: "/", isMain: true)]
+                seen.insert("/")
+                for item in items where !seen.contains(item.path) {
+                    seen.insert(item.path)
+                    unique.append(item)
+                }
+                self.chatList = unique
+            }
+        }
+    }
+
+    private static let chatListScript = """
+    (() => {
+      try {
+        const items = [];
+        const seen = new Set();
+        const anchors = Array.from(document.querySelectorAll('a[href]'));
+        for (const a of anchors) {
+          let url;
+          try { url = new URL(a.href, location.origin); } catch (_) { continue; }
+          if (url.origin !== location.origin) continue;
+          const path = url.pathname;
+          if (!/^\/(chat|c|s|thread|side-chats?)\//.test(path)) continue;
+          if (seen.has(path)) continue;
+          seen.add(path);
+          let title = (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().split('\\n')[0].trim();
+          if (!title) title = '旁聊';
+          items.push({ title: title.slice(0, 60), path: path, isMain: false });
+          if (items.length >= 80) break;
+        }
+        return JSON.stringify(items);
+      } catch (_) { return JSON.stringify([]); }
+    })()
+    """
+
+    /// 新建旁聊：点页面里的新建按钮，找不到就回首页让用户在网页里建。
+    func createSideChat(completion: @escaping (Bool) -> Void) {
+        let js = """
+        (() => {
+          const selectors = [
+            'button[aria-label*="新对话"]', 'button[aria-label*="新建"]',
+            'button[aria-label*="New chat" i]', 'a[aria-label*="New chat" i]',
+            'button[title*="New chat" i]', '[data-testid*="new-chat" i]'
+          ];
+          for (const sel of selectors) {
+            const el = document.querySelector(sel);
+            if (el) { el.click(); return true; }
+          }
+          return false;
+        })()
+        """
+        webView.evaluateJavaScript(js) { result, _ in
+            DispatchQueue.main.async {
+                completion((result as? Bool) == true)
+            }
+        }
+    }
+
+    /// 切到网页页时唤醒页面渲染，避免白屏快照。
+    func wakePage() {
+        webView.setNeedsLayout()
+        webView.setNeedsDisplay()
+        webView.scrollView.setNeedsDisplay()
+        let js = """
+        (() => {
+          try {
+            window.dispatchEvent(new Event('resize'));
+            window.dispatchEvent(new Event('focus'));
+            document.dispatchEvent(new Event('visibilitychange'));
+          } catch (_) {}
+        })()
+        """
+        webView.evaluateJavaScript(js, completionHandler: nil)
+        checkPageContent()
+    }
+
+    func checkPageContent() {
+        let js = "document.body ? (document.body.innerText || '').trim().length : 0"
+        webView.evaluateJavaScript(js) { [weak self] result, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let length = (result as? NSNumber)?.intValue ?? 0
+                self.pageTextLength = length
+                self.hasPageContent = length > 20
+            }
+        }
+    }
 
     func shareCurrentPage() {
         guard let url = webView.url else { return }
@@ -207,9 +317,11 @@ final class WebViewModel: ObservableObject {
                   let data = raw.data(using: .utf8),
                   let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let textLength = info["textLength"] as? Int else { return }
+            self.pageTextLength = textLength
+            self.hasPageContent = textLength > 20
             if textLength < 5, !self.webView.isLoading,
                self.webView.url?.host?.hasSuffix("muse.ai") == true {
-                self.webView.reload()
+                self.webView.reloadFromOrigin()
             }
         }
     }
@@ -438,4 +550,12 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloa
         }
         return top
     }
+}
+
+
+struct ChatListItem: Identifiable, Codable, Equatable {
+    var id: String { path }
+    var title: String
+    var path: String
+    var isMain: Bool
 }
