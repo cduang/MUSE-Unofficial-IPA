@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct ContentView: View {
     @StateObject private var model = WebViewModel()
@@ -103,6 +104,9 @@ struct ContentView: View {
         }
         .task {
             HeartbeatService.shared.start()
+            UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+            UIApplication.shared.applicationIconBadgeNumber = 0
             if UserDefaults.standard.object(forKey: "autoCheckUpdate") as? Bool ?? true {
                 await updateChecker.check()
             }

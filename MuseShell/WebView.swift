@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import UserNotifications
 
 /// 持有唯一的 WKWebView，在标签页之间切换时页面不重载、登录不掉。
 /// 使用默认的持久化 websiteDataStore，Cookie 会保留。
@@ -89,6 +90,11 @@ final class WebViewModel: ObservableObject {
         let coordinator = Coordinator()
         self.coordinator = coordinator
         coordinator.model = self
+        webView.configuration.userContentController.add(coordinator, name: "museNotify")
+        webView.configuration.userContentController.addUserScript(
+            WKUserScript(source: Self.messageWatcherScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        coordinator.model = self
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
         coordinator.observe(webView)
@@ -143,6 +149,47 @@ final class WebViewModel: ObservableObject {
         } else {
             webView.reload()
         }
+    }
+
+    /// 监听页面新消息：MutationObserver 盯 DOM，新助手消息出现时通知原生层。
+    static let messageWatcherScript = """
+    (function(){
+      if (window.__museNotifyInstalled) return;
+      window.__museNotifyInstalled = true;
+      var lastHash = '';
+      function hash(t){var h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0;}return ''+h;}
+      function check(){
+        try{
+          var els=document.querySelectorAll('[data-message-role="assistant"], [class*="assistant"]');
+          var text='';
+          if(els.length){ text=(els[els.length-1].innerText||'').trim(); }
+          if(!text) return;
+          var h=hash(text.slice(0,500))+':'+text.length;
+          if(lastHash && h!==lastHash && text.length>2){
+            window.webkit.messageHandlers.museNotify.postMessage(text.slice(0,120));
+          }
+          lastHash=h;
+        }catch(e){}
+      }
+      var timer=null;
+      new MutationObserver(function(){ clearTimeout(timer); timer=setTimeout(check,1500); })
+        .observe(document.documentElement,{childList:true,subtree:true});
+      setTimeout(check,3000);
+    })();
+    """
+
+    func notifyNewMessage(_ preview: String) {
+        // 正在看网页时不打扰；切到其他页或后台才发本地通知。
+        guard !isWebTabVisible || UIApplication.shared.applicationState != .active else { return }
+        let content = UNMutableNotificationContent()
+        content.title = museName
+        content.body = preview
+        content.sound = .default
+        content.badge = 1
+        let request = UNNotificationRequest(
+            identifier: "muse-new-message-\(Date().timeIntervalSince1970)",
+            content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
     }
 
     func loadHome() { open(path: "/") }
@@ -458,7 +505,15 @@ struct MuseWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 }
 
-final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "museNotify", let text = message.body as? String {
+            DispatchQueue.main.async { [weak self] in
+                self?.model?.notifyNewMessage(text)
+            }
+        }
+    }
+
     weak var model: WebViewModel?
     private var observations: [NSKeyValueObservation] = []
 
