@@ -1,4 +1,6 @@
 import Foundation
+import UIKit
+import UserNotifications
 import WebKit
 
 struct ChatMessage: Identifiable, Codable, Equatable {
@@ -231,6 +233,7 @@ final class ChatEngine: ObservableObject {
                     $0.error = nil
                 }
                 QuotaService.shared.refreshMain(webView: webView)
+                notifyReplyDone(reply)
                 return
             case "stalled_retry":
                 fail(assistantID, "消息看起来卡在发送中，没有自动重发以免重复。去网页页确认。")
@@ -247,6 +250,19 @@ final class ChatEngine: ObservableObject {
         fail(assistantID, lastRealText.isEmpty
             ? "等了 10 分钟还没有回复。消息已经发出，去网页页看。"
             : "回复可能还没写完，去网页页看完整版。")
+    }
+
+    private func notifyReplyDone(_ reply: String) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        guard UserDefaults.standard.bool(forKey: "replyNotification") else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Amani 回复了"
+        content.body = String(reply.prefix(120))
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: UUID().uuidString, content: content, trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
     }
 
     // MARK: - 页面准备

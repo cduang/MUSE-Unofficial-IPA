@@ -7,7 +7,7 @@ TrollStore（巨魔）安装，永久有效，不用 7 天续签。
 登录的是你自己的 Muse 账号，聊天、Feed、Ideas、Goals、Library
 都是网页版的完整功能。登录 Cookie 持久保存，杀掉 App 不会掉登录。
 
-原生界面（v1.3）：
+原生界面（v1.4）：
 - 对话页：原生聊天界面（气泡、流式回复、本地记录、快捷提问）。
   Muse 没有公开的聊天 API，发送和读回复通过脚本驱动 muse.ai
   页面完成，这是所有非官方客户端的原理；审批、文件、作品等
@@ -17,6 +17,10 @@ TrollStore（巨魔）安装，永久有效，不用 7 天续签。
 - 多账号：每个账号的登录 Cookie 和聊天记录单独存档，设置页
   一键切换不用重新登录（iOS 16 没有独立数据仓，用 Cookie
   存档恢复实现隔离，同一时间一个账号在线）
+- 热更新：启动自动检查 GitHub Releases 的 .tipa 新版，
+  跳转巨魔商店下载安装（workflow 需发布 Release，见
+  .github/workflows/build-ipa.yml）
+- 面容 ID 解锁、回复完成本地通知、诊断信息复制
 - 设置页：账号切换、外观主题、桌面版网页切换、清缓存、退出登录
 - 额度与聊天脚本移植自开源项目 muse-switcher（MIT），见
   LICENSE-MIT-muse-switcher.txt

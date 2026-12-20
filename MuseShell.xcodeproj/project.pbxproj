@@ -20,6 +20,8 @@
 		BFF408B392D4F8FFA1C8EA1E /* ChatEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F72C02610917BD6A73EBB44 /* ChatEngine.swift */; };
 		B5B071B20E2C48BF6433E635 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */; };
 		594A19A04B140A724030935E /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5F2666D403A1203D2DDEB22 /* AccountStore.swift */; };
+		102E8E8D91BA75D70F4FB5D9 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 242DDAC01A69ABF8670C2076 /* UpdateChecker.swift */; };
+		71BFF6B202977430B2C74A8E /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 799CD0F2711338A110B42E1C /* AppLock.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +40,8 @@
 		6F72C02610917BD6A73EBB44 /* ChatEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatEngine.swift; sourceTree = "<group>"; };
 		2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		B5F2666D403A1203D2DDEB22 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
+		242DDAC01A69ABF8670C2076 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
+		799CD0F2711338A110B42E1C /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +86,8 @@
 				6F72C02610917BD6A73EBB44 /* ChatEngine.swift */,
 				2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */,
 				B5F2666D403A1203D2DDEB22 /* AccountStore.swift */,
+				242DDAC01A69ABF8670C2076 /* UpdateChecker.swift */,
+				799CD0F2711338A110B42E1C /* AppLock.swift */,
 				3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */,
 				D785A1DD2129A0B2CC48B814 /* Info.plist */,
 			);
@@ -167,6 +173,8 @@
 				BFF408B392D4F8FFA1C8EA1E /* ChatEngine.swift in Sources */,
 				B5B071B20E2C48BF6433E635 /* ChatView.swift in Sources */,
 				594A19A04B140A724030935E /* AccountStore.swift in Sources */,
+				102E8E8D91BA75D70F4FB5D9 /* UpdateChecker.swift in Sources */,
+				71BFF6B202977430B2C74A8E /* AppLock.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -218,14 +226,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -241,14 +249,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

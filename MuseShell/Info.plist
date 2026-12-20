@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Muse 需要使用相机拍摄照片并发送到对话中。</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>用于解锁 Muse，保护你的账号和聊天记录。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Muse 需要使用麦克风进行语音输入。</string>
 	<key>NSPhotoLibraryUsageDescription</key>

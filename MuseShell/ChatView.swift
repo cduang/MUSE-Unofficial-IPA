@@ -19,6 +19,9 @@ struct ChatView: View {
             inputBar
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .onAppear {
+            model.refreshAuthStatus()
+        }
     }
 
     // MARK: - 头部

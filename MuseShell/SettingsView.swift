@@ -1,8 +1,11 @@
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @ObservedObject var model: WebViewModel
     @ObservedObject var accounts: AccountStore
+    @ObservedObject var updateChecker: UpdateChecker
+    @ObservedObject var appLock: AppLockManager
     var onProfileChanged: (String) -> Void
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("desktopUA") private var desktopUA = false
@@ -11,6 +14,20 @@ struct SettingsView: View {
     @State private var showAddAccount = false
     @State private var newAccountName = ""
     @State private var showWebHint = false
+    @AppStorage("faceIDLock") private var faceIDLock = false
+    @AppStorage("autoCheckUpdate") private var autoCheckUpdate = true
+    @AppStorage("replyNotification") private var replyNotification = false
+
+    private var diagnosticsText: String {
+        [
+            "版本: \(versionText)",
+            "系统: iOS \(UIDevice.current.systemVersion)",
+            "账号: \(accounts.activeProfile.name)",
+            "登录状态: \(model.isLoggedIn.map { $0 ? "已登录" : "未登录" } ?? "未知")",
+            "当前页: \(model.currentURL?.absoluteString ?? "-")",
+            "额度更新: \(QuotaService.shared.mainSnapshot?.checkedAt.description ?? "无")",
+        ].joined(separator: "\n")
+    }
 
     private var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -90,6 +107,61 @@ struct SettingsView: View {
                 }
             }
 
+            Section {
+                Toggle("\(appLock.biometryName)解锁", isOn: Binding(
+                    get: { faceIDLock },
+                    set: { enabled in
+                        Task {
+                            let ok = await appLock.setEnabled(enabled)
+                            faceIDLock = ok ? enabled : false
+                        }
+                    }
+                ))
+                Toggle("回复完成通知", isOn: $replyNotification)
+                    .onChange(of: replyNotification) { enabled in
+                        if enabled {
+                            UNUserNotificationCenter.current()
+                                .requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+                        }
+                    }
+            } header: {
+                Text("安全与通知")
+            } footer: {
+                Text("开启解锁后，启动和从后台回来都要验证。通知只在回复完成时发本地通知，没有远程推送。")
+            }
+
+            Section {
+                Toggle("启动时自动检查更新", isOn: $autoCheckUpdate)
+                Button {
+                    Task { await updateChecker.check(manual: true) }
+                } label: {
+                    HStack {
+                        Text("检查更新")
+                        Spacer()
+                        if updateChecker.isChecking {
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(updateChecker.isChecking)
+                if let update = updateChecker.availableUpdate {
+                    Button {
+                        updateChecker.install(update)
+                    } label: {
+                        Label("安装新版 \(update.tag)（跳转巨魔）", systemImage: "arrow.down.circle.fill")
+                    }
+                }
+                if let message = updateChecker.lastCheckMessage {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
+            } header: {
+                Text("热更新")
+            } footer: {
+                Text("从 GitHub Releases 检查 .tipa 新版，跳转巨魔商店下载安装，账号和数据保留。")
+            }
+
             Section("关于") {
                 LabeledContent("版本", value: versionText)
                 LabeledContent("最低系统", value: "iOS 16.0")
@@ -101,7 +173,10 @@ struct SettingsView: View {
                             .foregroundColor(.secondary)
                     }
                 }
-                Text("非官方自用客户端，界面为原生外壳加 muse.ai 网页。没有原生推送通知和桌面小组件。")
+                Button("复制诊断信息") {
+                    UIPasteboard.general.string = diagnosticsText
+                }
+                Text("非官方自用客户端，原生聊天加 muse.ai 网页。没有远程推送和桌面小组件。")
                     .font(.footnote)
                     .foregroundColor(.secondary)
             }

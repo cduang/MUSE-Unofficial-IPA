@@ -23,6 +23,7 @@ struct DashboardView: View {
             quota.refreshMain(webView: model.webView, force: true)
         }
         .onAppear {
+            model.refreshAuthStatus()
             quota.refreshMain(webView: model.webView)
         }
     }

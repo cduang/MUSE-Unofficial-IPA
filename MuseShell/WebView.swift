@@ -28,6 +28,24 @@ final class WebViewModel: ObservableObject {
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         // 在 UA 后面补上 Safari 标识，让网站按移动版 Safari 正常下发页面。
         configuration.applicationNameForUserAgent = "Version/16.4 Safari/604.1"
+        configuration.suppressesIncrementalRendering = false
+        // 页面在原生标签页后面挂载时，WKWebView 会把页面当作
+        // 不可见，rAF 和定时器被节流，SPA 容易白屏/变慢。
+        // 注入可见性伪装和 rAF 垫片，让页面一直按前台运行。
+        configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: Self.visibilityScript,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            )
+        )
+        configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: ChatScripts.backgroundRafInitJs,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            )
+        )
         // 额度读取脚本（来自 muse-switcher，MIT），在页面加载前注入。
         configuration.userContentController.addUserScript(
             WKUserScript(
@@ -39,6 +57,10 @@ final class WebViewModel: ObservableObject {
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = true
+        webView.allowsLinkPreview = false
+        webView.isOpaque = true
+        webView.scrollView.keyboardDismissMode = .interactive
+        webView.scrollView.decelerationRate = .normal
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.backgroundColor = .systemBackground
         webView.scrollView.backgroundColor = .systemBackground
@@ -55,6 +77,30 @@ final class WebViewModel: ObservableObject {
         coordinator.observe(webView)
 
         webView.load(URLRequest(url: Self.homeURL))
+        startAuthPolling()
+    }
+
+    private static let visibilityScript = """
+    (() => {
+      try {
+        Object.defineProperty(document, 'hidden', { get: () => false });
+        Object.defineProperty(document, 'visibilityState', { get: () => 'visible' });
+        document.hasFocus = () => true;
+      } catch (_) {}
+    })();
+    """
+
+    private var authTimer: Timer?
+
+    /// 登录是 SPA 内跳转，不触发 didFinish，所以要轮询登录状态，
+    /// 否则网页里登录完了原生界面还显示未登录。
+    private func startAuthPolling() {
+        authTimer?.invalidate()
+        authTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.refreshAuthStatus()
+            }
+        }
     }
 
     private static let desktopUserAgent =
@@ -118,13 +164,52 @@ final class WebViewModel: ObservableObject {
     }
 
     func refreshAuthStatus() {
-        webView.evaluateJavaScript("window.__museAuthCheck ? window.__museAuthCheck.status : 'unknown'") { [weak self] result, _ in
+        let js = """
+        (() => {
+          try {
+            if (typeof window.__museVerifySession === 'function') window.__museVerifySession(false);
+          } catch (_) {}
+          return window.__museAuthCheck ? window.__museAuthCheck.status : 'unknown';
+        })()
+        """
+        webView.evaluateJavaScript(js) { [weak self] result, _ in
             DispatchQueue.main.async {
+                guard let self else { return }
                 switch result as? String {
-                case "ok": self?.isLoggedIn = true
-                case "invalid": self?.isLoggedIn = false
-                default: break
+                case "ok":
+                    if self.isLoggedIn != true {
+                        self.isLoggedIn = true
+                        QuotaService.shared.refreshMain(webView: self.webView, force: true)
+                    }
+                case "invalid":
+                    self.isLoggedIn = false
+                default:
+                    break
                 }
+            }
+        }
+    }
+
+    /// 白屏看门狗：加载完成几秒后页面还是空的，自动重载一次。
+    func checkForBlankPage() {
+        let js = """
+        (() => {
+          try {
+            const text = (document.body && document.body.innerText || '').trim();
+            const children = document.body ? document.body.children.length : 0;
+            return JSON.stringify({ textLength: text.length, children: children });
+          } catch (_) { return JSON.stringify({ textLength: 0, children: 0 }); }
+        })()
+        """
+        webView.evaluateJavaScript(js) { [weak self] result, _ in
+            guard let self,
+                  let raw = result as? String,
+                  let data = raw.data(using: .utf8),
+                  let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let textLength = info["textLength"] as? Int else { return }
+            if textLength < 5, !self.webView.isLoading,
+               self.webView.url?.host?.hasSuffix("muse.ai") == true {
+                self.webView.reload()
             }
         }
     }
@@ -177,6 +262,9 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloa
         model?.refreshAuthStatus()
         if webView.url?.host?.hasSuffix("muse.ai") == true {
             QuotaService.shared.refreshMain(webView: webView)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                self?.model?.checkForBlankPage()
+            }
         }
     }
 

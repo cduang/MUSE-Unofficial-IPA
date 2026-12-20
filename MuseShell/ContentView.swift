@@ -4,6 +4,9 @@ struct ContentView: View {
     @StateObject private var model = WebViewModel()
     @StateObject private var chatEngine = ChatEngine()
     @StateObject private var accounts = AccountStore()
+    @StateObject private var updateChecker = UpdateChecker()
+    @StateObject private var appLock = AppLockManager()
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var quota = QuotaService.shared
     @AppStorage("appearance") private var appearance = "system"
     @State private var selectedTab: Tab = .chat
@@ -29,7 +32,6 @@ struct ContentView: View {
             // 这样页面几何尺寸真实、脚本能找到输入框。
             if selectedTab != .muse {
                 MuseWebView(model: model)
-                    .opacity(0.02)
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
             }
@@ -61,7 +63,10 @@ struct ContentView: View {
                 .tag(Tab.muse)
 
             NavigationStack {
-                SettingsView(model: model, accounts: accounts) { profileID in
+                SettingsView(
+                    model: model, accounts: accounts,
+                    updateChecker: updateChecker, appLock: appLock
+                ) { profileID in
                     chatEngine.switchProfile(profileID)
                 }
             }
@@ -72,6 +77,32 @@ struct ContentView: View {
             }
             .tint(AppTheme.accent)
             .preferredColorScheme(colorScheme)
+
+            if !appLock.isUnlocked {
+                LockScreenView(lock: appLock)
+            }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .background {
+                appLock.lockIfEnabled()
+            } else if phase == .active {
+                model.refreshAuthStatus()
+            }
+        }
+        .task {
+            if UserDefaults.standard.object(forKey: "autoCheckUpdate") as? Bool ?? true {
+                await updateChecker.check()
+            }
+        }
+        .alert(item: $updateChecker.availableUpdate) { update in
+            Alert(
+                title: Text("发现新版 \(update.tag)"),
+                message: Text(update.notes.isEmpty ? "跳转到巨魔商店下载安装，数据会保留。" : update.notes),
+                primaryButton: .default(Text("去巨魔安装")) {
+                    updateChecker.install(update)
+                },
+                secondaryButton: .cancel(Text("稍后"))
+            )
         }
     }
 
