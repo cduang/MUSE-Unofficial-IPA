@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var showWebHint = false
     @State private var renamingProfile: AccountProfile?
     @State private var renameText = ""
+    @StateObject private var storage = StorageManager()
 
     @AppStorage("faceIDLock") private var faceIDLock = false
     @AppStorage("autoCheckUpdate") private var autoCheckUpdate = true
