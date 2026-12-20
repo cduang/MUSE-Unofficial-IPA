@@ -243,7 +243,7 @@ struct SettingsView: View {
                         .font(.body.weight(.semibold))
                 }
                 if !storage.tipaFiles.isEmpty {
-                    ForEach(storage.tipaFiles, id: \.url) { tipa in
+                    ForEach(storage.tipaFiles) { tipa in
                         HStack {
                             Label(tipa.name, systemImage: "shippingbox")
                                 .lineLimit(1)

@@ -13,7 +13,14 @@ final class StorageManager: ObservableObject {
     }
 
     @Published var entries: [Entry] = []
-    @Published var tipaFiles: [(name: String, bytes: Int64, url: URL)] = []
+    struct TipaFile: Identifiable {
+        var id: String { url.path }
+        var name: String
+        var bytes: Int64
+        var url: URL
+    }
+
+    @Published var tipaFiles: [TipaFile] = []
     @Published var isWorking = false
     @Published var message: String?
 
@@ -43,14 +50,14 @@ final class StorageManager: ObservableObject {
             let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first
             let tmp = fm.temporaryDirectory
 
-            var tipas: [(name: String, bytes: Int64, url: URL)] = []
+            var tipas: [TipaFile] = []
             if let documents,
                let files = try? fm.contentsOfDirectory(
                    at: documents, includingPropertiesForKeys: [.fileSizeKey]
                ) {
                 for file in files where ["tipa", "ipa"].contains(file.pathExtension.lowercased()) {
                     let bytes = Int64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
-                    tipas.append((file.lastPathComponent, bytes, file))
+                    tipas.append(TipaFile(name: file.lastPathComponent, bytes: bytes, url: file))
                 }
             }
 
