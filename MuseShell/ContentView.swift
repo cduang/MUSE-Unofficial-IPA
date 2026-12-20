@@ -28,61 +28,55 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // 原生聊天发送时要驱动网页，网页不在前台时也保持挂载，
-            // 这样页面几何尺寸真实、脚本能找到输入框。
-            if selectedTab != .muse {
-                MuseWebView(model: model)
-                    .allowsHitTesting(false)
-                    .ignoresSafeArea()
-            }
+            // 网页只挂载一次，永远在最底层，绝不换父视图。
+            // 之前切标签时 WKWebView 在两个容器之间搬家，
+            // 渲染层丢失后白屏，只能杀 App 恢复，这是根因。
+            MuseWebView(model: model)
+                .ignoresSafeArea(.container, edges: .bottom)
 
-            TabView(selection: $selectedTab) {
-            ChatView(model: model, engine: chatEngine) {
-                selectedTab = .muse
-            }
-            .tabItem {
-                Label("对话", systemImage: "bubble.left.and.bubble.right.fill")
-            }
-            .tag(Tab.chat)
-
-            NavigationStack {
-                DashboardView(model: model, quota: quota) { path in
-                    model.open(path: path)
-                    selectedTab = .muse
+            // 原生页面盖在网页上，网页页时只显示工具栏。
+            VStack(spacing: 0) {
+                Group {
+                    switch selectedTab {
+                    case .chat:
+                        ChatView(model: model, engine: chatEngine) {
+                            selectedTab = .muse
+                        }
+                        .background(Color(.systemBackground))
+                    case .home:
+                        NavigationStack {
+                            DashboardView(model: model, quota: quota) { path in
+                                model.open(path: path)
+                                selectedTab = .muse
+                            }
+                        }
+                        .background(Color(.systemBackground))
+                    case .muse:
+                        museOverlay
+                    case .settings:
+                        NavigationStack {
+                            SettingsView(
+                                model: model, accounts: accounts,
+                                updateChecker: updateChecker, appLock: appLock
+                            ) { profileID in
+                                chatEngine.switchProfile(profileID)
+                                model.loadIdentity(for: profileID)
+                            }
+                        }
+                        .background(Color(.systemBackground))
+                    }
                 }
-            }
-            .tabItem {
-                Label("首页", systemImage: "house.fill")
-            }
-            .tag(Tab.home)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            museTab
-                .tabItem {
-                    Label("网页", systemImage: "safari.fill")
-                }
-                .tag(Tab.muse)
-
-            NavigationStack {
-                SettingsView(
-                    model: model, accounts: accounts,
-                    updateChecker: updateChecker, appLock: appLock
-) { profileID in
-                    chatEngine.switchProfile(profileID)
-                    model.loadIdentity(for: profileID)
-                }
+                tabBar
             }
-            .tabItem {
-                Label("设置", systemImage: "gearshape.fill")
-            }
-            .tag(Tab.settings)
-            }
-            .tint(AppTheme.accent)
-            .preferredColorScheme(colorScheme)
 
             if !appLock.isUnlocked {
                 LockScreenView(lock: appLock)
             }
         }
+        .tint(AppTheme.accent)
+        .preferredColorScheme(colorScheme)
         .onChange(of: selectedTab) { tab in
             model.isWebTabVisible = tab == .muse
             if tab == .muse {
@@ -125,12 +119,11 @@ struct ContentView: View {
 
     // MARK: - Muse 标签页
 
-    private var museTab: some View {
+    private var museOverlay: some View {
         VStack(spacing: 0) {
             toolbar
             ZStack {
-                MuseWebView(model: model)
-
+                Color.clear
                 if model.isLoading && model.progress < 1 {
                     VStack {
                         ProgressView(value: model.progress)
@@ -139,7 +132,6 @@ struct ContentView: View {
                         Spacer()
                     }
                 }
-
                 if !model.hasPageContent && model.errorMessage == nil {
                     VStack(spacing: 12) {
                         ProgressView()
@@ -154,18 +146,44 @@ struct ContentView: View {
                     .padding(24)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
-
                 if let message = model.errorMessage {
                     errorCard(message: message)
                 }
             }
         }
-        .background(Color(.systemBackground))
         .onAppear {
             model.wakePage()
             model.refreshIdentity()
-            model.refreshChatList()
         }
+    }
+
+    private var tabBar: some View {
+        HStack {
+            tabButton(.chat, title: "对话", icon: "bubble.left.and.bubble.right.fill")
+            tabButton(.home, title: "首页", icon: "house.fill")
+            tabButton(.muse, title: "网页", icon: "safari.fill")
+            tabButton(.settings, title: "设置", icon: "gearshape.fill")
+        }
+        .padding(.top, 6)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func tabButton(_ tab: Tab, title: String, icon: String) -> some View {
+        Button {
+            selectedTab = tab
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .font(.body)
+                Text(title)
+                    .font(.caption2)
+            }
+            .frame(maxWidth: .infinity)
+            .foregroundColor(selectedTab == tab ? AppTheme.accent : .secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var toolbar: some View {
