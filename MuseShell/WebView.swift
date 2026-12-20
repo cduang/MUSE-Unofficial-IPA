@@ -131,6 +131,20 @@ final class WebViewModel: ObservableObject {
 
     func loadHome() { open(path: "/") }
 
+    func stopLoading() { webView.stopLoading() }
+
+    /// 网页字号缩放，0.8 - 1.6。
+    func adjustZoom(_ delta: CGFloat) {
+        let next = min(1.6, max(0.8, webView.pageZoom + delta))
+        webView.pageZoom = next
+    }
+
+    func copyCurrentURL() {
+        if let url = webView.url {
+            UIPasteboard.general.string = url.absoluteString
+        }
+    }
+
     /// 切换账号后加载该账号缓存的 Muse 身份，再从页面重新同步。
     func loadIdentity(for profileID: String) {
         if let data = UserDefaults.standard.data(forKey: "museIdentity-\(profileID)"),

@@ -9,6 +9,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var quota = QuotaService.shared
     @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("desktopUA") private var desktopUA = false
     @State private var selectedTab: Tab = .chat
 
     private enum Tab: Hashable {
@@ -68,6 +69,9 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+                if selectedTab == .muse {
+                    webBottomBar
+                }
                 tabBar
             }
 
@@ -155,6 +159,67 @@ struct ContentView: View {
             model.wakePage()
             model.refreshIdentity()
         }
+    }
+
+    /// 网页页底栏：一排常用浏览器功能。
+    private var webBottomBar: some View {
+        HStack(spacing: 0) {
+            webBarButton("chevron.left", enabled: model.canGoBack) { model.goBack() }
+            webBarButton("chevron.right", enabled: model.canGoForward) { model.goForward() }
+            webBarButton(model.isLoading ? "xmark" : "arrow.clockwise", enabled: true) {
+                if model.isLoading { model.stopLoading() } else { model.reload() }
+            }
+            webBarButton("house", enabled: true) { model.loadHome() }
+            webBarButton("plus.bubble", enabled: true) {
+                model.createSideChat { _ in }
+            }
+            webBarButton("textformat.size.smaller", enabled: true) { model.adjustZoom(-0.1) }
+            webBarButton("textformat.size.larger", enabled: true) { model.adjustZoom(0.1) }
+            webBarButton("link", enabled: true) { model.copyCurrentURL() }
+            webBarButton("square.and.arrow.up", enabled: true) { model.shareCurrentPage() }
+            Menu {
+                Button {
+                    desktopUA.toggle()
+                    model.setDesktopUserAgent(desktopUA)
+                } label: {
+                    Label(desktopUA ? "切回移动版网页" : "桌面版网页", systemImage: "desktopcomputer")
+                }
+                Button {
+                    model.openInSafari()
+                } label: {
+                    Label("在 Safari 打开", systemImage: "safari")
+                }
+                Button {
+                    model.clearCache()
+                } label: {
+                    Label("清除网页缓存", systemImage: "sparkles")
+                }
+                Button {
+                    model.refreshChatList()
+                } label: {
+                    Label("刷新对话列表", systemImage: "list.bullet")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.body)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .contentShape(Rectangle())
+            }
+        }
+        .padding(.horizontal, 4)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func webBarButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.body)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .contentShape(Rectangle())
+        }
+        .disabled(!enabled)
+        .foregroundColor(enabled ? AppTheme.accent : Color.secondary.opacity(0.4))
     }
 
     private var tabBar: some View {
