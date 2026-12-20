@@ -81,27 +81,14 @@ final class UpdateChecker: ObservableObject {
     /// 借用它；如果巨魔没接管，就会打开放大器。所以先试
     /// trollstore://，不行再试 apple-magnifier，最后下载
     /// .tipa 到本地用分享菜单交给巨魔。
+    /// 跳默认浏览器下载安装包，用户下载后在浏览器下载列表
+    /// 里点文件，用巨魔打开安装。不依赖巨魔 URL Scheme 开关。
     func install(_ update: AppUpdate) {
-        let encoded = update.downloadURL.absoluteString
-            .addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        // 和 TrollRecorder 一样走巨魔官方 scheme。注意必须先在
-        // 巨魔商店设置里打开 URL Scheme，否则会打开系统放大器。
-        let candidates = [
-            "apple-magnifier://install?url=\(encoded)",
-        ].compactMap(URL.init(string:))
-
-        func tryOpen(_ index: Int) {
-            guard index < candidates.count else {
-                downloadAndShare(update)
-                return
-            }
-            UIApplication.shared.open(candidates[index], options: [:]) { success in
-                if !success {
-                    Task { @MainActor in tryOpen(index + 1) }
-                }
+        UIApplication.shared.open(update.downloadURL, options: [:]) { [weak self] success in
+            if !success {
+                Task { @MainActor in self?.downloadAndShare(update) }
             }
         }
-        tryOpen(0)
     }
 
     /// 兜底：把 .tipa 下载到本地，弹分享菜单选巨魔安装。

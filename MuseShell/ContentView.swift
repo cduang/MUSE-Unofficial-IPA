@@ -114,8 +114,8 @@ struct ContentView: View {
         .alert(item: $updateChecker.availableUpdate) { update in
             Alert(
                 title: Text("发现新版 \(update.tag)"),
-                message: Text(update.notes.isEmpty ? "跳转到巨魔商店下载安装，数据会保留。" : update.notes),
-                primaryButton: .default(Text("去巨魔安装")) {
+                message: Text(update.notes.isEmpty ? "将跳转默认浏览器下载安装包，下载后点文件用巨魔打开安装，数据会保留。" : update.notes),
+                primaryButton: .default(Text("浏览器下载安装")) {
                     updateChecker.install(update)
                 },
                 secondaryButton: .cancel(Text("稍后"))
