@@ -1,0 +1,78 @@
+name: Build unsigned IPA (iOS 16)
+
+# 在 GitHub 的 macOS 机器上云编译，产出未签名的 .ipa，
+# 下载后用 TrollStore（巨魔）安装，不需要 Mac，也不需要 Apple ID 签名。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate app icon if missing
+        run: |
+          ICON="MuseShell/Assets.xcassets/AppIcon.appiconset/Icon-1024.png"
+          if [ ! -f "$ICON" ]; then
+            swift Tools/make-icon.swift "$ICON"
+          fi
+
+      - name: Build for iPhone (Release, signing off)
+        run: |
+          xcodebuild -project MuseShell.xcodeproj \
+            -scheme MuseShell \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -derivedDataPath build \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        run: |
+          APP="build/Build/Products/Release-iphoneos/MuseShell.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::Built app not found at $APP"
+            find build -name '*.app' -maxdepth 5 || true
+            exit 1
+          fi
+
+          test -f "$APP/Info.plist"
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -f "$APP/$EXEC"
+
+          # 确认最低系统版本是 iOS 16.0，16.4.1 能装
+          MIN_OS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")
+          echo "MinimumOSVersion: $MIN_OS"
+          if [ "$MIN_OS" != "16.0" ]; then
+            echo "::error::MinimumOSVersion is $MIN_OS, expected 16.0"
+            exit 1
+          fi
+
+          ARCHS=$(lipo -archs "$APP/$EXEC")
+          echo "Architectures: $ARCHS"
+          case " $ARCHS " in
+            *" arm64 "*) ;;
+            *) echo "::error::Binary is not arm64: $ARCHS"; exit 1 ;;
+          esac
+
+          rm -rf "$APP/_CodeSignature" "$APP/embedded.mobileprovision"
+          rm -rf Payload dist
+          mkdir -p Payload dist
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload "dist/MuseShell-unsigned.ipa"
+          ls -la dist
+          unzip -l "dist/MuseShell-unsigned.ipa" | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseShell-unsigned-ipa
+          path: dist/MuseShell-unsigned.ipa
+          if-no-files-found: error
