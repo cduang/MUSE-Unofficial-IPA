@@ -94,6 +94,7 @@ struct ContentView: View {
         .onChange(of: scenePhase) { phase in
             if phase == .background {
                 appLock.lockIfEnabled()
+                Task { await accounts.saveCurrentSession(webView: model.webView) }
             } else if phase == .active {
                 model.refreshAuthStatus()
                 model.wakePage()
@@ -242,50 +243,138 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
-    /// 和竞品一样的顶栏：返回 / 轮巡 / 账号名 / 下一个 / 刷新 / 保存会话。
-    /// 网页本身全高显示，muse.ai 官方底栏（聊天/动态/点子/目标/文件库）不被遮挡。
+    /// 网页页顶栏只留真正需要的：返回原生界面、当前身份、额度、刷新、更多。
+    /// 轮巡/下一个/保存会话不占常驻位置：保存会话自动做，
+    /// 切账号收进菜单。网页全高，官方底栏不被遮挡。
     private var toolbar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             Button {
                 selectedTab = .chat
             } label: {
-                HStack(spacing: 2) {
-                    Image(systemName: "chevron.left")
-                    Text("返回")
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 34, height: 34)
+                    .contentShape(Rectangle())
+            }
+
+            HStack(spacing: 8) {
+                avatarView
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.identity.name ?? "Muse")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    if let email = model.identity.email {
+                        Text(email)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
-            Button("轮巡") { switchNextAccount() }
-            Text(currentAccountName)
-                .font(.headline)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-            Button("下一个") { switchNextAccount() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let remaining = quota.snapshot?.planRemainingPercent {
+                Text("额度 \(remaining)%")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(AppTheme.accent.opacity(0.15), in: Capsule())
+                    .foregroundColor(AppTheme.accent)
+            }
+
             Button {
                 model.reload()
             } label: {
                 Image(systemName: "arrow.clockwise")
+                    .frame(width: 34, height: 34)
+                    .contentShape(Rectangle())
             }
-            Button("保存会话") {
-                Task { await accounts.saveCurrentSession(webView: model.webView) }
+
+            Menu {
+                Section("切换账号") {
+                    ForEach(accounts.sortedProfiles) { profile in
+                        Button {
+                            switchToAccount(profile)
+                        } label: {
+                            if profile.id == accounts.activeProfileID {
+                                Label(profile.name, systemImage: "checkmark")
+                            } else {
+                                Text(profile.name)
+                            }
+                        }
+                    }
+                }
+                Button {
+                    model.createSideChat { _ in }
+                } label: {
+                    Label("新建旁聊", systemImage: "plus.bubble")
+                }
+                Button {
+                    selectedTab = .home
+                } label: {
+                    Label("首页与额度", systemImage: "house")
+                }
+                Button {
+                    selectedTab = .settings
+                } label: {
+                    Label("账号与设置", systemImage: "gearshape")
+                }
+                Divider()
+                Button {
+                    desktopUA.toggle()
+                    model.setDesktopUserAgent(desktopUA)
+                } label: {
+                    Label(desktopUA ? "切回移动版网页" : "桌面版网页", systemImage: "desktopcomputer")
+                }
+                Button {
+                    model.openInSafari()
+                } label: {
+                    Label("在 Safari 打开", systemImage: "safari")
+                }
+                Button {
+                    model.clearCache()
+                } label: {
+                    Label("清除网页缓存", systemImage: "sparkles")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .frame(width: 34, height: 34)
+                    .contentShape(Rectangle())
             }
         }
-        .font(.body)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
     }
 
-    private var currentAccountName: String {
-        accounts.sortedProfiles.first { $0.id == accounts.activeProfileID }?.name ?? "Muse"
+    private var avatarView: some View {
+        Group {
+            if let urlString = model.identity.avatarURL,
+               let url = URL(string: urlString) {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Circle().fill(AppTheme.accent.opacity(0.2))
+                }
+            } else {
+                Circle().fill(AppTheme.accent.opacity(0.2))
+                    .overlay {
+                        Image(systemName: "sparkles")
+                            .font(.caption)
+                            .foregroundColor(AppTheme.accent)
+                    }
+            }
+        }
+        .frame(width: 30, height: 30)
+        .clipShape(Circle())
     }
 
-    private func switchNextAccount() {
+    private func switchToAccount(_ profile: AccountProfile) {
         Task {
-            if await accounts.switchToNext(webView: model.webView) {
-                chatEngine.switchProfile(accounts.activeProfileID)
-                model.loadIdentity(for: accounts.activeProfileID)
-            }
+            await accounts.switchTo(profile, webView: model.webView)
+            chatEngine.switchProfile(accounts.activeProfileID)
+            model.loadIdentity(for: accounts.activeProfileID)
         }
     }
 
