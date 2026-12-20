@@ -172,7 +172,7 @@ final class WebViewModel: ObservableObject {
           try { url = new URL(a.href, location.origin); } catch (_) { continue; }
           if (url.origin !== location.origin) continue;
           const path = url.pathname;
-          if (!/^\/(chat|c|s|thread|side-chats?)\//.test(path)) continue;
+          if (!/^\\/(chat|c|s|thread|side-chats?)\\//.test(path)) continue;
           if (seen.has(path)) continue;
           seen.add(path);
           let title = (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().split('\\n')[0].trim();
