@@ -10,7 +10,7 @@ struct ContentView: View {
     @ObservedObject private var quota = QuotaService.shared
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("desktopUA") private var desktopUA = false
-    @State private var selectedTab: Tab = .chat
+    @State private var selectedTab: Tab = .muse
 
     private enum Tab: Hashable {
         case chat
@@ -41,10 +41,7 @@ struct ContentView: View {
                 Group {
                     switch selectedTab {
                     case .chat:
-                        ChatView(model: model, engine: chatEngine) {
-                            selectedTab = .muse
-                        }
-                        .background(Color(.systemBackground))
+                        Color(.systemBackground)
                     case .home:
                         NavigationStack {
                             DashboardView(model: model, quota: quota) { path in
@@ -217,9 +214,8 @@ struct ContentView: View {
 
     private var tabBar: some View {
         HStack {
-            tabButton(.chat, title: "对话", icon: "bubble.left.and.bubble.right.fill")
             tabButton(.home, title: "首页", icon: "house.fill")
-            tabButton(.muse, title: "网页", icon: "safari.fill")
+            tabButton(.muse, title: "Muse", icon: "sparkles")
             tabButton(.settings, title: "设置", icon: "gearshape.fill")
         }
         .padding(.top, 6)
@@ -250,9 +246,9 @@ struct ContentView: View {
     private var toolbar: some View {
         HStack(spacing: 10) {
             Button {
-                selectedTab = .chat
+                selectedTab = .home
             } label: {
-                Image(systemName: "chevron.left")
+                Image(systemName: "house")
                     .font(.body.weight(.semibold))
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())

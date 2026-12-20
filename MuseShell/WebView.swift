@@ -40,6 +40,22 @@ final class WebViewModel: ObservableObject {
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         // 在 UA 后面补上 Safari 标识，让网站按移动版 Safari 正常下发页面。
         configuration.applicationNameForUserAgent = "Version/16.4 Safari/604.1"
+        // 网页与 App 融合：视口锁定、去点击高亮、禁橡皮筋滚动，
+        // 让 muse.ai 像原生界面一样贴合屏幕（参考 MuseLite）。
+        let fusionScript = WKUserScript(
+            source: """
+            (function(){
+              var m=document.querySelector('meta[name=viewport]');
+              if(m){m.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');}
+              var st=document.createElement('style');
+              st.textContent='*{-webkit-tap-highlight-color:transparent}html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}::-webkit-scrollbar{display:none}';
+              document.head.appendChild(st);
+            })();
+            """,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+        configuration.userContentController.addUserScript(fusionScript)
         configuration.suppressesIncrementalRendering = false
         configuration.userContentController.addUserScript(
             WKUserScript(
