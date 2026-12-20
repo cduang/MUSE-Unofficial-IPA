@@ -2,11 +2,13 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var model = WebViewModel()
+    @StateObject private var chatEngine = ChatEngine()
     @ObservedObject private var quota = QuotaService.shared
     @AppStorage("appearance") private var appearance = "system"
-    @State private var selectedTab: Tab = .home
+    @State private var selectedTab: Tab = .chat
 
     private enum Tab: Hashable {
+        case chat
         case home
         case muse
         case settings
@@ -21,7 +23,25 @@ struct ContentView: View {
     }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
+        ZStack {
+            // 原生聊天发送时要驱动网页，网页不在前台时也保持挂载，
+            // 这样页面几何尺寸真实、脚本能找到输入框。
+            if selectedTab != .muse {
+                MuseWebView(model: model)
+                    .opacity(0.02)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea()
+            }
+
+            TabView(selection: $selectedTab) {
+            ChatView(model: model, engine: chatEngine) {
+                selectedTab = .muse
+            }
+            .tabItem {
+                Label("对话", systemImage: "bubble.left.and.bubble.right.fill")
+            }
+            .tag(Tab.chat)
+
             NavigationStack {
                 DashboardView(model: model, quota: quota) { path in
                     model.open(path: path)
@@ -35,7 +55,7 @@ struct ContentView: View {
 
             museTab
                 .tabItem {
-                    Label("Muse", systemImage: "bubble.left.and.bubble.right.fill")
+                    Label("网页", systemImage: "safari.fill")
                 }
                 .tag(Tab.muse)
 
@@ -46,9 +66,10 @@ struct ContentView: View {
                 Label("设置", systemImage: "gearshape.fill")
             }
             .tag(Tab.settings)
+            }
+            .tint(AppTheme.accent)
+            .preferredColorScheme(colorScheme)
         }
-        .tint(AppTheme.accent)
-        .preferredColorScheme(colorScheme)
     }
 
     // MARK: - Muse 标签页

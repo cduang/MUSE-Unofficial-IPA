@@ -1,48 +1,46 @@
 // 生成 App 图标（1024×1024 PNG，无透明通道）。
 // 用法：swift Tools/make-icon.swift <输出路径>
 //
-// 优先从 App Store 下载官方 Muse 图标（自用），下载失败时
-// 回退到本地绘制的四角星图标。仓库里不提交图标二进制，
-// 云编译和本地编译时运行本脚本生成。
+// 设计：浅色底加官方 Muse 图标居中内嵌。官方图标本身是黑底，
+// 直接满幅使用在主屏幕上看起来就是一块黑，所以内嵌在浅色
+// 底上并留边距。下载失败时回退到本地绘制的渐变四角星。
+// 仓库里不提交图标二进制，编译时运行本脚本生成。
 import AppKit
+import CoreGraphics
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 let outputPath = CommandLine.arguments.count > 1
     ? CommandLine.arguments[1]
     : "MuseShell/Assets.xcassets/AppIcon.appiconset/Icon-1024.png"
 
-/// 把图片渲染成精确 1024×1024 像素、无 alpha 通道的 PNG。
-/// 直接用 NSImage 的 tiffRepresentation 会带 alpha 且像素尺寸
-/// 受屏幕缩放影响，actool 处理后主屏幕图标可能不显示。
-func renderPNG(from image: NSImage) -> Data? {
-    let pixels = 1024
-    guard let bitmap = NSBitmapImageRep(
-        bitmapDataPlanes: nil,
-        pixelsWide: pixels,
-        pixelsHigh: pixels,
-        bitsPerSample: 8,
-        samplesPerPixel: 3,
-        hasAlpha: false,
-        isPlanar: false,
-        colorSpaceName: .deviceRGB,
+let pixels = 1024
+
+func makeContext() -> CGContext? {
+    CGContext(
+        data: nil,
+        width: pixels,
+        height: pixels,
+        bitsPerComponent: 8,
         bytesPerRow: 0,
-        bitsPerPixel: 0
-    ) else { return nil }
-    bitmap.size = NSSize(width: pixels, height: pixels)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-    image.draw(
-        in: NSRect(x: 0, y: 0, width: pixels, height: pixels),
-        from: .zero,
-        operation: .copy,
-        fraction: 1
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
     )
-    NSGraphicsContext.restoreGraphicsState()
-    return bitmap.representation(using: .png, properties: [:])
 }
 
-/// 从 iTunes Lookup API 拿官方图标地址并下载。
-func downloadOfficialIcon() -> NSImage? {
+func writePNG(_ context: CGContext) -> Bool {
+    guard let image = context.makeImage() else { return false }
+    let url = URL(fileURLWithPath: outputPath) as CFURL
+    guard let destination = CGImageDestinationCreateWithURL(
+        url, UTType.png.identifier as CFString, 1, nil
+    ) else { return false }
+    CGImageDestinationAddImage(destination, image, nil)
+    return CGImageDestinationFinalize(destination)
+}
+
+/// 从 iTunes Lookup API 拿官方图标并下载为 CGImage。
+func downloadOfficialIcon() -> CGImage? {
     guard let lookupURL = URL(string: "https://itunes.apple.com/lookup?id=6760173601&country=US"),
           let data = try? Data(contentsOf: lookupURL),
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -52,46 +50,72 @@ func downloadOfficialIcon() -> NSImage? {
     }
     artwork = artwork.replacingOccurrences(of: "512x512bb", with: "1024x1024bb")
     guard let artworkURL = URL(string: artwork),
-          let imageData = try? Data(contentsOf: artworkURL) else {
+          let imageData = try? Data(contentsOf: artworkURL),
+          let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
         return nil
     }
-    return NSImage(data: imageData)
-}
-
-/// 回退方案：本地绘制深色渐变加四角星。
-func drawnIcon() -> NSImage {
-    let size = NSSize(width: 1024, height: 1024)
-    let image = NSImage(size: size)
-    image.lockFocus()
-    let gradient = NSGradient(colors: [
-        NSColor(red: 0.09, green: 0.10, blue: 0.15, alpha: 1),
-        NSColor(red: 0.21, green: 0.17, blue: 0.36, alpha: 1),
-    ])!
-    gradient.draw(in: NSRect(origin: .zero, size: size), angle: -90)
-    let cx: CGFloat = 512
-    let cy: CGFloat = 512
-    let r: CGFloat = 300
-    let w: CGFloat = 78
-    let spark = NSBezierPath()
-    spark.move(to: NSPoint(x: cx, y: cy + r))
-    spark.line(to: NSPoint(x: cx + w, y: cy + w))
-    spark.line(to: NSPoint(x: cx + r, y: cy))
-    spark.line(to: NSPoint(x: cx + w, y: cy - w))
-    spark.line(to: NSPoint(x: cx, y: cy - r))
-    spark.line(to: NSPoint(x: cx - w, y: cy - w))
-    spark.line(to: NSPoint(x: cx - r, y: cy))
-    spark.line(to: NSPoint(x: cx - w, y: cy + w))
-    spark.close()
-    NSColor(red: 0.96, green: 0.94, blue: 0.90, alpha: 1).setFill()
-    spark.fill()
-    image.unlockFocus()
     return image
 }
 
-let image = downloadOfficialIcon() ?? drawnIcon()
-guard let png = renderPNG(from: image) else {
-    fputs("图标生成失败\n", stderr)
+guard let context = makeContext() else {
+    fputs("图标生成失败：无法创建画布\n", stderr)
     exit(1)
 }
-try png.write(to: URL(fileURLWithPath: outputPath))
+
+let fullRect = CGRect(x: 0, y: 0, width: pixels, height: pixels)
+
+if let official = downloadOfficialIcon() {
+    // 浅色底
+    context.setFillColor(CGColor(red: 0.96, green: 0.95, blue: 0.98, alpha: 1))
+    context.fill(fullRect)
+    // 官方图标居中内嵌，圆角裁切，留 11% 边距
+    let inset = CGFloat(pixels) * 0.11
+    let iconRect = fullRect.insetBy(dx: inset, dy: inset)
+    let radius = iconRect.width * 0.2237
+    context.saveGState()
+    context.addPath(CGPath(roundedRect: iconRect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+    context.clip()
+    context.interpolationQuality = .high
+    context.draw(official, in: iconRect)
+    context.restoreGState()
+} else {
+    // 回退：紫色渐变底加白色四角星
+    let colors = [
+        CGColor(red: 0.16, green: 0.13, blue: 0.38, alpha: 1),
+        CGColor(red: 0.42, green: 0.30, blue: 0.92, alpha: 1),
+    ] as CFArray
+    if let gradient = CGGradient(
+        colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]
+    ) {
+        context.drawLinearGradient(
+            gradient,
+            start: CGPoint(x: 0, y: pixels),
+            end: CGPoint(x: pixels, y: 0),
+            options: []
+        )
+    }
+    let cx = CGFloat(pixels) / 2
+    let cy = CGFloat(pixels) / 2
+    let r = CGFloat(pixels) * 0.30
+    let w = r * 0.26
+    let spark = CGMutablePath()
+    spark.move(to: CGPoint(x: cx, y: cy + r))
+    spark.addLine(to: CGPoint(x: cx + w, y: cy + w))
+    spark.addLine(to: CGPoint(x: cx + r, y: cy))
+    spark.addLine(to: CGPoint(x: cx + w, y: cy - w))
+    spark.addLine(to: CGPoint(x: cx, y: cy - r))
+    spark.addLine(to: CGPoint(x: cx - w, y: cy - w))
+    spark.addLine(to: CGPoint(x: cx - r, y: cy))
+    spark.addLine(to: CGPoint(x: cx - w, y: cy + w))
+    spark.closeSubpath()
+    context.addPath(spark)
+    context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+    context.fillPath()
+}
+
+guard writePNG(context) else {
+    fputs("图标生成失败：无法写出 PNG\n", stderr)
+    exit(1)
+}
 print("图标已生成：\(outputPath)")

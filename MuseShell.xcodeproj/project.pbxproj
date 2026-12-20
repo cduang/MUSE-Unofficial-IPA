@@ -16,6 +16,9 @@
 		2A7077292E01A9DD33AE61AE /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FF2DF717FEF00A05EDE6845 /* DashboardView.swift */; };
 		C9664271AA3C8B8E380B3D45 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB2F4B80B55D76E475AA07B /* SettingsView.swift */; };
 		6CECA2EEEFD63CD3B6A3596A /* Quota.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516BC75FAD5E814693A75DD3 /* Quota.swift */; };
+		9EE9DE33EECC9596F8E26485 /* ChatScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A114F78E85059E9CD1BB3687 /* ChatScripts.swift */; };
+		BFF408B392D4F8FFA1C8EA1E /* ChatEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F72C02610917BD6A73EBB44 /* ChatEngine.swift */; };
+		B5B071B20E2C48BF6433E635 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +33,9 @@
 		1FF2DF717FEF00A05EDE6845 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		3CB2F4B80B55D76E475AA07B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		516BC75FAD5E814693A75DD3 /* Quota.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quota.swift; sourceTree = "<group>"; };
+		A114F78E85059E9CD1BB3687 /* ChatScripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatScripts.swift; sourceTree = "<group>"; };
+		6F72C02610917BD6A73EBB44 /* ChatEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatEngine.swift; sourceTree = "<group>"; };
+		2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +76,9 @@
 				1FF2DF717FEF00A05EDE6845 /* DashboardView.swift */,
 				3CB2F4B80B55D76E475AA07B /* SettingsView.swift */,
 				516BC75FAD5E814693A75DD3 /* Quota.swift */,
+				A114F78E85059E9CD1BB3687 /* ChatScripts.swift */,
+				6F72C02610917BD6A73EBB44 /* ChatEngine.swift */,
+				2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */,
 				3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */,
 				D785A1DD2129A0B2CC48B814 /* Info.plist */,
 			);
@@ -151,6 +160,9 @@
 				2A7077292E01A9DD33AE61AE /* DashboardView.swift in Sources */,
 				C9664271AA3C8B8E380B3D45 /* SettingsView.swift in Sources */,
 				6CECA2EEEFD63CD3B6A3596A /* Quota.swift in Sources */,
+				9EE9DE33EECC9596F8E26485 /* ChatScripts.swift in Sources */,
+				BFF408B392D4F8FFA1C8EA1E /* ChatEngine.swift in Sources */,
+				B5B071B20E2C48BF6433E635 /* ChatView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -202,14 +214,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -225,14 +237,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
