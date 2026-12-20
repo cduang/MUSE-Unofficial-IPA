@@ -30,6 +30,7 @@ enum IdentityScript {
           if (cached) window.__museIdentity = JSON.parse(cached);
         } catch (_) {}
 
+        const badNames = ['空闲中','在线','忙碌','离线','工作中','思考中','Idle','Online','Busy','Offline'];
         const nameKeys = ['assistantName','assistant_name','agentName','agent_name','museName','muse_name','companionName','displayName','display_name','name'];
         const avatarKeys = ['avatarUrl','avatar_url','avatar','profileImageUrl','profile_image_url','imageUrl','image_url','photoUrl','photo_url','picture'];
         const looksLikeImage = (v) => typeof v === 'string' && /^https?:\/\//.test(v) &&
@@ -150,6 +151,7 @@ enum IdentityScript {
           const match = (document.body && document.body.innerText || '').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
           if (match) result.email = match[0];
         }
+        if (badNames.includes(result.name)) result.name = null;
         if (result.name && result.avatarUrl && result.email) return JSON.stringify(result);
 
         if (!result.avatarUrl || !result.name) {

@@ -33,6 +33,7 @@ struct ContentView: View {
             // 之前切标签时 WKWebView 在两个容器之间搬家，
             // 渲染层丢失后白屏，只能杀 App 恢复，这是根因。
             MuseWebView(model: model)
+                .padding(.top, selectedTab == .muse ? 46 : 0)
                 .ignoresSafeArea(.container, edges: .bottom)
 
             // 原生页面盖在网页上，网页页时只显示工具栏。
