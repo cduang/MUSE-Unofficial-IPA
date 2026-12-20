@@ -236,6 +236,28 @@ final class WebViewModel: ObservableObject {
     }
 
     func refreshIdentity() {
+        // 邮箱单独多路扫描：存储、Cookie、页面文字。
+        let emailJS = """
+        (function(){
+          var re=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/;
+          var pools=[document.cookie||'', document.body?document.body.innerText.slice(0,30000):''];
+          try{for(var s of [localStorage,sessionStorage]){for(var i=0;i<s.length;i++){var v=s.getItem(s.key(i))||'';if(v.length<200000)pools.push(v);}}}catch(e){}
+          for(var p of pools){var m=p.match(re);if(m)return m[0];}
+          return '';
+        })()
+        """
+        webView.evaluateJavaScript(emailJS) { [weak self] result, _ in
+            guard let self, let email = result as? String, !email.isEmpty else { return }
+            DispatchQueue.main.async {
+                if self.identity.email != email {
+                    self.identity.email = email
+                    let profileID = UserDefaults.standard.string(forKey: "activeProfileID") ?? "main"
+                    if let encoded = try? JSONEncoder().encode(self.identity) {
+                        UserDefaults.standard.set(encoded, forKey: "museIdentity-\(profileID)")
+                    }
+                }
+            }
+        }
         webView.evaluateJavaScript(IdentityScript.domScan) { [weak self] result, _ in
             guard let self,
                   let raw = result as? String,
@@ -243,7 +265,7 @@ final class WebViewModel: ObservableObject {
                   let decoded = try? JSONDecoder().decode(MuseIdentity.self, from: data) else { return }
             DispatchQueue.main.async {
                 var merged = self.identity
-                if let name = decoded.name, !name.isEmpty { merged.name = name }
+                if let name = decoded.name, !name.isEmpty, !["空闲中","在线","忙碌","离线","工作中","思考中"].contains(name) { merged.name = name }
                 if let avatar = decoded.avatarURL, !avatar.isEmpty { merged.avatarURL = avatar }
                 if let email = decoded.email, !email.isEmpty { merged.email = email }
                 if merged != self.identity {

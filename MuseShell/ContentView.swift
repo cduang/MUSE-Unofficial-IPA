@@ -261,7 +261,7 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 avatarView
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(model.identity.name ?? "Muse")
+                    Text(model.museName)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     if let email = model.identity.email {
