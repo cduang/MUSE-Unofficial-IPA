@@ -12,6 +12,10 @@
 		701102A96FD3D9552EA3E336 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B04C284324AA4227BE7E482 /* WebView.swift */; };
 		95CC99B94418561B726F45F7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */; };
 		BF3F8923DAB8BF3BD59913A0 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2700370346CE6C8C04A9D2E4 /* WebKit.framework */; };
+		5B78BC07B6B1FA3442E84A6B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E19F427BFC0945D80440D7A /* Theme.swift */; };
+		2A7077292E01A9DD33AE61AE /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FF2DF717FEF00A05EDE6845 /* DashboardView.swift */; };
+		C9664271AA3C8B8E380B3D45 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB2F4B80B55D76E475AA07B /* SettingsView.swift */; };
+		6CECA2EEEFD63CD3B6A3596A /* Quota.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516BC75FAD5E814693A75DD3 /* Quota.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,6 +26,10 @@
 		3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CFF622E701C499FF70E3A01E /* MuseShell.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MuseShell.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2700370346CE6C8C04A9D2E4 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		6E19F427BFC0945D80440D7A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		1FF2DF717FEF00A05EDE6845 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		3CB2F4B80B55D76E475AA07B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		516BC75FAD5E814693A75DD3 /* Quota.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quota.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -58,6 +66,10 @@
 				4EDA79D4849FEA9E0A5A3781 /* MuseShellApp.swift */,
 				6A3DE6591ADF44C77A4B29EE /* ContentView.swift */,
 				0B04C284324AA4227BE7E482 /* WebView.swift */,
+				6E19F427BFC0945D80440D7A /* Theme.swift */,
+				1FF2DF717FEF00A05EDE6845 /* DashboardView.swift */,
+				3CB2F4B80B55D76E475AA07B /* SettingsView.swift */,
+				516BC75FAD5E814693A75DD3 /* Quota.swift */,
 				3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */,
 				D785A1DD2129A0B2CC48B814 /* Info.plist */,
 			);
@@ -135,6 +147,10 @@
 				7406E2D587A15F5A768BC865 /* MuseShellApp.swift in Sources */,
 				C27FF33D1EA080D9DDFAB414 /* ContentView.swift in Sources */,
 				701102A96FD3D9552EA3E336 /* WebView.swift in Sources */,
+				5B78BC07B6B1FA3442E84A6B /* Theme.swift in Sources */,
+				2A7077292E01A9DD33AE61AE /* DashboardView.swift in Sources */,
+				C9664271AA3C8B8E380B3D45 /* SettingsView.swift in Sources */,
+				6CECA2EEEFD63CD3B6A3596A /* Quota.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -186,14 +202,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -209,14 +225,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

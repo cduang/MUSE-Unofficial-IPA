@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+swift Tools/make-icon.swift "MuseShell/Assets.xcassets/AppIcon.appiconset/Icon-1024.png"
+
 xcodebuild -project MuseShell.xcodeproj \
   -scheme MuseShell \
   -destination 'generic/platform=iOS' \

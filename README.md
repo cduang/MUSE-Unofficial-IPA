@@ -7,6 +7,15 @@ TrollStore（巨魔）安装，永久有效，不用 7 天续签。
 登录的是你自己的 Muse 账号，聊天、Feed、Ideas、Goals、Library
 都是网页版的完整功能。登录 Cookie 持久保存，杀掉 App 不会掉登录。
 
+原生界面（v1.1）：
+- 首页仪表盘：登录状态、额度（套餐加额外词元，带进度条）、快捷入口
+- Muse 页：原生工具栏（后退/前进/刷新/分享/在 Safari 打开）
+- 设置页：外观主题、桌面版网页切换、清缓存、退出登录
+- 额度读取移植自开源项目 muse-switcher（MIT），见
+  LICENSE-MIT-muse-switcher.txt
+- App 图标在编译时从 App Store 下载官方图标生成（自用），
+  仓库里不提交图标二进制
+
 ## 方式一：GitHub 云编译（不需要 Mac）
 
 1. 在 GitHub 新建一个仓库（私有即可）。
