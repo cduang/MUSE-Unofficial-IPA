@@ -45,89 +45,27 @@ struct SettingsView: View {
         Form {
             Section {
                 ForEach(accounts.sortedProfiles) { profile in
-                    let identity = profile.id == accounts.activeProfileID
-                        ? model.identity
-                        : (model.cachedIdentity(for: profile.id) ?? MuseIdentity())
-                    Button {
-                        Task {
-                            await accounts.switchTo(profile, webView: model.webView)
-                            onProfileChanged(accounts.activeProfileID)
-                        }
-                    } label: {
-                        HStack(spacing: 12) {
-                            AvatarView(size: 44, avatarURL: identity.avatarURL)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(profile.name)
-                                        .font(.body.weight(.semibold))
-                                        .foregroundColor(.primary)
-                                    if profile.isMain {
-                                        Text("主账号")
-                                            .font(.caption2.bold())
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(AppTheme.accent.opacity(0.15), in: Capsule())
-                                            .foregroundColor(AppTheme.accent)
-                                    }
-                                }
-                                Text("\(identity.name ?? "Muse")\(identity.email.map { " · \($0)" } ?? "")")
-                                if let status = heartbeat.status(for: profile.id) {
-                                    Text(status)
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                }
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
+                    AccountRowView(
+                        profile: profile,
+                        identity: profile.id == accounts.activeProfileID
+                            ? model.identity
+                            : (model.cachedIdentity(for: profile.id) ?? MuseIdentity()),
+                        isActive: profile.id == accounts.activeProfileID,
+                        heartbeatStatus: heartbeat.status(for: profile.id),
+                        isSwitching: accounts.isSwitching,
+                        onTap: {
+                            Task {
+                                await accounts.switchTo(profile, webView: model.webView)
+                                onProfileChanged(accounts.activeProfileID)
                             }
-                            Spacer()
-                            if profile.id == accounts.activeProfileID {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(AppTheme.accent)
-                            }
-                        }
-                    }
-                    .disabled(accounts.isSwitching)
-                    .contextMenu {
-                        Button {
+                        },
+                        onRename: {
                             renameText = profile.name
                             renamingProfile = profile
-                        } label: {
-                            Label("修改备注", systemImage: "pencil")
-                        }
-                        if !profile.isMain {
-                            Button {
-                                accounts.setMain(profile)
-                            } label: {
-                                Label("设为主账号并置顶", systemImage: "pin.fill")
-                            }
-                        }
-                        if profile.id != accounts.activeProfileID {
-                            Button(role: .destructive) {
-                                accounts.deleteProfile(profile)
-                            } label: {
-                                Label("删除账号", systemImage: "trash")
-                            }
-                        }
-                    }
-                    .swipeActions {
-                        if profile.id != accounts.activeProfileID {
-                            Button("删除", role: .destructive) {
-                                accounts.deleteProfile(profile)
-                            }
-                        }
-                        Button("备注") {
-                            renameText = profile.name
-                            renamingProfile = profile
-                        }
-                        .tint(.orange)
-                        if !profile.isMain {
-                            Button("置顶") {
-                                accounts.setMain(profile)
-                            }
-                            .tint(AppTheme.accent)
-                        }
-                    }
+                        },
+                        onSetMain: { accounts.setMain(profile) },
+                        onDelete: { accounts.deleteProfile(profile) }
+                    )
                 }
                 Button {
                     newAccountName = ""
@@ -221,7 +159,7 @@ struct SettingsView: View {
                     Button {
                         updateChecker.install(update)
                     } label: {
-                        Label("安装新版 \(update.tag)（跳转巨魔）", systemImage: "arrow.down.circle.fill")
+                        Label("安装新版 \(update.tag)（浏览器下载）", systemImage: "arrow.down.circle.fill")
                     }
                 }
                 if let message = updateChecker.lastCheckMessage {
@@ -370,6 +308,85 @@ struct SettingsView: View {
             Button("取消", role: .cancel) {}
         } message: {
             Text("会清除全部网页数据，下次需要重新登录。")
+        }
+    }
+}
+
+
+/// 账号行单独拆出来，避免设置页 body 过大导致编译器
+/// type-check 超时。
+private struct AccountRowView: View {
+    var profile: AccountProfile
+    var identity: MuseIdentity
+    var isActive: Bool
+    var heartbeatStatus: String?
+    var isSwitching: Bool
+    var onTap: () -> Void
+    var onRename: () -> Void
+    var onSetMain: () -> Void
+    var onDelete: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 12) {
+                AvatarView(size: 44, avatarURL: identity.avatarURL)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(profile.name)
+                            .font(.body.weight(.semibold))
+                            .foregroundColor(.primary)
+                        if profile.isMain {
+                            Text("主账号")
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(AppTheme.accent.opacity(0.15), in: Capsule())
+                                .foregroundColor(AppTheme.accent)
+                        }
+                    }
+                    Text("\(identity.name ?? "Muse")\(identity.email.map { " · \($0)" } ?? "")")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                    if let heartbeatStatus {
+                        Text(heartbeatStatus)
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                Spacer()
+                if isActive {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(AppTheme.accent)
+                }
+            }
+        }
+        .disabled(isSwitching)
+        .contextMenu {
+            Button(action: onRename) {
+                Label("修改备注", systemImage: "pencil")
+            }
+            if !profile.isMain {
+                Button(action: onSetMain) {
+                    Label("设为主账号并置顶", systemImage: "pin.fill")
+                }
+            }
+            if !isActive {
+                Button(role: .destructive, action: onDelete) {
+                    Label("删除账号", systemImage: "trash")
+                }
+            }
+        }
+        .swipeActions {
+            if !isActive {
+                Button("删除", role: .destructive, action: onDelete)
+            }
+            Button("备注", action: onRename)
+                .tint(.orange)
+            if !profile.isMain {
+                Button("置顶", action: onSetMain)
+                    .tint(AppTheme.accent)
+            }
         }
     }
 }
