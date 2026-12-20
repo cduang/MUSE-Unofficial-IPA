@@ -81,6 +81,8 @@ enum IdentityScript {
         };
 
         const inspectText = (text) => {
+          const cur = window.__museIdentity || {};
+          if (cur.name && cur.avatarUrl && cur.email) return;
           if (!text || text.length > 600000) return;
           if (!/avatar|displayName|assistantName|agentName|museName|email/i.test(text)) return;
           try { scan(JSON.parse(text), 0, ''); } catch (_) {

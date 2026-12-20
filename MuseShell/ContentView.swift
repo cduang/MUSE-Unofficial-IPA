@@ -83,14 +83,30 @@ struct ContentView: View {
                 LockScreenView(lock: appLock)
             }
         }
+        .onChange(of: selectedTab) { tab in
+            model.isWebTabVisible = tab == .muse
+            if tab == .muse {
+                // 网页在其他标签时被原生界面遮挡，渲染会被系统暂停，
+                // 切回来先唤醒，1.5 秒后还白就自动恢复。
+                model.wakePage()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    model.checkForBlankPage()
+                }
+            }
+        }
         .onChange(of: scenePhase) { phase in
             if phase == .background {
                 appLock.lockIfEnabled()
             } else if phase == .active {
                 model.refreshAuthStatus()
+                model.wakePage()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    model.checkForBlankPage()
+                }
             }
         }
         .task {
+            HeartbeatService.shared.start()
             if UserDefaults.standard.object(forKey: "autoCheckUpdate") as? Bool ?? true {
                 await updateChecker.check()
             }

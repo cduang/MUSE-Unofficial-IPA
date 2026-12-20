@@ -23,6 +23,8 @@ final class WebViewModel: ObservableObject {
     @Published var chatListDiagnostics: String = ""
 
     @Published var hasPageContent: Bool = false
+    var isWebTabVisible = false
+    private var blankReloadAttempts = 0
     @Published var pageTextLength: Int = 0
 
     let webView: WKWebView
@@ -90,11 +92,16 @@ final class WebViewModel: ObservableObject {
     /// 否则网页里登录完了原生界面还显示未登录。
     private func startAuthPolling() {
         authTimer?.invalidate()
-        authTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+        // 轮询越频繁网页越卡：15 秒一次，身份齐了就不再扫，
+        // 页面内容只在网页页可见时检查。
+        authTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.refreshAuthStatus()
-                self?.refreshIdentity()
-                self?.checkPageContent()
+                guard let self else { return }
+                if self.isLoggedIn != true { self.refreshAuthStatus() }
+                if self.identity.name == nil || self.identity.avatarURL == nil || self.identity.email == nil {
+                    self.refreshIdentity()
+                }
+                if self.isWebTabVisible { self.checkPageContent() }
             }
         }
     }
@@ -396,8 +403,11 @@ final class WebViewModel: ObservableObject {
                   let textLength = info["textLength"] as? Int else { return }
             self.pageTextLength = textLength
             self.hasPageContent = textLength > 20
-            if textLength < 5, !self.webView.isLoading,
+            if textLength > 20 { self.blankReloadAttempts = 0 }
+            // 最多自动重载 2 次，避免空页面无限重载反而一直白屏。
+            if textLength < 5, !self.webView.isLoading, self.blankReloadAttempts < 2,
                self.webView.url?.host?.hasSuffix("muse.ai") == true {
+                self.blankReloadAttempts += 1
                 self.webView.reloadFromOrigin()
             }
         }

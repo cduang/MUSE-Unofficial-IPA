@@ -24,7 +24,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>trollstore</string>
 		<string>apple-magnifier</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
@@ -39,6 +38,10 @@
 	<string>Muse 需要使用麦克风进行语音输入。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Muse 需要访问相册，以便把照片发送到对话中。</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchScreen</key>

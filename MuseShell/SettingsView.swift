@@ -21,6 +21,8 @@ struct SettingsView: View {
     @AppStorage("faceIDLock") private var faceIDLock = false
     @AppStorage("autoCheckUpdate") private var autoCheckUpdate = true
     @AppStorage("replyNotification") private var replyNotification = false
+    @AppStorage("heartbeatEnabled") private var heartbeatEnabled = true
+    @ObservedObject private var heartbeat = HeartbeatService.shared
 
     private var diagnosticsText: String {
         [
@@ -69,6 +71,11 @@ struct SettingsView: View {
                                     }
                                 }
                                 Text("\(identity.name ?? "Muse")\(identity.email.map { " · \($0)" } ?? "")")
+                                if let status = heartbeat.status(for: profile.id) {
+                                    Text(status)
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                     .lineLimit(1)
@@ -189,6 +196,15 @@ struct SettingsView: View {
 
             Section {
                 Toggle("启动时自动检查更新", isOn: $autoCheckUpdate)
+                Toggle("会话心跳保活", isOn: $heartbeatEnabled)
+                    .onChange(of: heartbeatEnabled) { _ in
+                        HeartbeatService.shared.start()
+                    }
+                if heartbeatEnabled, let last = heartbeat.lastCheck {
+                    Text("心跳：\(heartbeat.lastStatus)，最后检查 \(last.formatted(date: .omitted, time: .shortened))，共 \(heartbeat.checkCount) 次")
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
                 Button {
                     Task { await updateChecker.check(manual: true) }
                 } label: {

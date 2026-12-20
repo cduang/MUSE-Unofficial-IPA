@@ -84,8 +84,9 @@ final class UpdateChecker: ObservableObject {
     func install(_ update: AppUpdate) {
         let encoded = update.downloadURL.absoluteString
             .addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        // 和 TrollRecorder 一样走巨魔官方 scheme。注意必须先在
+        // 巨魔商店设置里打开 URL Scheme，否则会打开系统放大器。
         let candidates = [
-            "trollstore://install?url=\(encoded)",
             "apple-magnifier://install?url=\(encoded)",
         ].compactMap(URL.init(string:))
 
