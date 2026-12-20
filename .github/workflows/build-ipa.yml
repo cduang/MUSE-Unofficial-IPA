@@ -2,7 +2,8 @@ name: Build unsigned IPA (iOS 16)
 
 # 在 GitHub 的 macOS 机器上云编译，产出未签名的 .ipa，
 # 下载后用 TrollStore（巨魔）安装，不需要 Mac，也不需要 Apple ID 签名。
-
+permissions:
+  contents: write
 on:
   workflow_dispatch:
   push:
@@ -70,6 +71,20 @@ jobs:
           ls -la dist
           unzip -l "dist/MuseShell-unsigned.ipa" | head -20
 
+      - name: Publish tipa to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 'MARKETING_VERSION' MuseShell.xcodeproj/project.pbxproj | sed 's/[^0-9.]//g')
+          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' MuseShell.xcodeproj/project.pbxproj | sed 's/[^0-9]//g')
+          cp dist/MuseShell-unsigned.ipa "dist/MuseShell-v${VERSION}-build${BUILD}.tipa"
+          gh release create "v${VERSION}-build${BUILD}" \
+            "dist/MuseShell-v${VERSION}-build${BUILD}.tipa" \
+            --title "Muse v${VERSION} (build ${BUILD})" \
+            --notes "iOS 16 非官方客户端，巨魔安装。数据和登录状态保留。" \
+            || gh release upload "v${VERSION}-build${BUILD}" \
+            "dist/MuseShell-v${VERSION}-build${BUILD}.tipa" --clobber
+          
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
