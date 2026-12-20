@@ -7,11 +7,13 @@ struct MuseIdentity: Codable, Equatable {
     var name: String?
     var avatarURL: String?
     var email: String?
+    var status: String?
 
     enum CodingKeys: String, CodingKey {
         case name
         case avatarURL = "avatarUrl"
         case email
+        case status
     }
 }
 

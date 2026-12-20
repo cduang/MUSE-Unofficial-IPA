@@ -261,9 +261,19 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 avatarView
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(model.museName)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text(model.museName)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        if let status = model.identity.status {
+                            Circle()
+                                .fill(status == "空闲中" || status == "在线" ? Color.green : Color.orange)
+                                .frame(width: 7, height: 7)
+                            Text(status)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                    }
                     if let email = model.identity.email {
                         Text(email)
                             .font(.caption2)

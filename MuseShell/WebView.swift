@@ -258,6 +258,22 @@ final class WebViewModel: ObservableObject {
                 }
             }
         }
+        let statusJS = """
+        (function(){
+          var words=['空闲中','工作中','思考中','忙碌','在线','离线'];
+          var text=document.body?document.body.innerText.slice(0,8000):'';
+          for(var w of words){ if(text.indexOf(w)>=0) return w; }
+          return '';
+        })()
+        """
+        webView.evaluateJavaScript(statusJS) { [weak self] result, _ in
+            guard let self, let status = result as? String, !status.isEmpty else { return }
+            DispatchQueue.main.async {
+                if self.identity.status != status {
+                    self.identity.status = status
+                }
+            }
+        }
         webView.evaluateJavaScript(IdentityScript.domScan) { [weak self] result, _ in
             guard let self,
                   let raw = result as? String,
