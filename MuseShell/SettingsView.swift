@@ -2,10 +2,15 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var model: WebViewModel
+    @ObservedObject var accounts: AccountStore
+    var onProfileChanged: (String) -> Void
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("desktopUA") private var desktopUA = false
     @State private var showClearCacheConfirm = false
     @State private var showSignOutConfirm = false
+    @State private var showAddAccount = false
+    @State private var newAccountName = ""
+    @State private var showWebHint = false
 
     private var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -15,6 +20,47 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                ForEach(accounts.profiles) { profile in
+                    Button {
+                        Task {
+                            await accounts.switchTo(profile, webView: model.webView)
+                            onProfileChanged(accounts.activeProfileID)
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            AvatarView(size: 34)
+                            Text(profile.name)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            if profile.id == accounts.activeProfileID {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(AppTheme.accent)
+                            }
+                        }
+                    }
+                    .disabled(accounts.isSwitching)
+                    .swipeActions {
+                        if profile.id != accounts.activeProfileID {
+                            Button("删除", role: .destructive) {
+                                accounts.deleteProfile(profile)
+                            }
+                        }
+                    }
+                }
+                Button {
+                    newAccountName = ""
+                    showAddAccount = true
+                } label: {
+                    Label("添加账号", systemImage: "plus.circle.fill")
+                }
+                .disabled(accounts.isSwitching)
+            } header: {
+                Text("账号")
+            } footer: {
+                Text("每个账号的登录 Cookie 和聊天记录单独保存，切换时自动存档恢复，不用重新登录。同一时间只有一个账号在线，切换后页面会重新加载。添加账号后去网页页登录新账号。")
+            }
+
             Section("外观") {
                 Picker("主题", selection: $appearance) {
                     Text("跟随系统").tag("system")
@@ -61,6 +107,25 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("设置")
+        .alert("添加账号", isPresented: $showAddAccount) {
+            TextField("账号名称", text: $newAccountName)
+            Button("取消", role: .cancel) {}
+            Button("添加并去登录") {
+                Task {
+                    if await accounts.addProfile(name: newAccountName, webView: model.webView) != nil {
+                        onProfileChanged(accounts.activeProfileID)
+                        showWebHint = true
+                    }
+                }
+            }
+        } message: {
+            Text("当前账号会自动保存。添加后去网页页登录新账号。")
+        }
+        .alert("已切换到新账号", isPresented: $showWebHint) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("去网页页登录新账号，登录后对话和额度就是这个账号的。")
+        }
         .confirmationDialog("清除网页缓存？", isPresented: $showClearCacheConfirm, titleVisibility: .visible) {
             Button("清除缓存", role: .destructive) {
                 model.clearCache()

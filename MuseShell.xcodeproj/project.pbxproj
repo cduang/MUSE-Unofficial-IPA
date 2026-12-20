@@ -19,6 +19,7 @@
 		9EE9DE33EECC9596F8E26485 /* ChatScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A114F78E85059E9CD1BB3687 /* ChatScripts.swift */; };
 		BFF408B392D4F8FFA1C8EA1E /* ChatEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F72C02610917BD6A73EBB44 /* ChatEngine.swift */; };
 		B5B071B20E2C48BF6433E635 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */; };
+		594A19A04B140A724030935E /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5F2666D403A1203D2DDEB22 /* AccountStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		A114F78E85059E9CD1BB3687 /* ChatScripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatScripts.swift; sourceTree = "<group>"; };
 		6F72C02610917BD6A73EBB44 /* ChatEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatEngine.swift; sourceTree = "<group>"; };
 		2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		B5F2666D403A1203D2DDEB22 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -79,6 +81,7 @@
 				A114F78E85059E9CD1BB3687 /* ChatScripts.swift */,
 				6F72C02610917BD6A73EBB44 /* ChatEngine.swift */,
 				2D39A0D914D2E6D34C51D0A3 /* ChatView.swift */,
+				B5F2666D403A1203D2DDEB22 /* AccountStore.swift */,
 				3035F5217E3CD6E1B6D602D4 /* Assets.xcassets */,
 				D785A1DD2129A0B2CC48B814 /* Info.plist */,
 			);
@@ -163,6 +166,7 @@
 				9EE9DE33EECC9596F8E26485 /* ChatScripts.swift in Sources */,
 				BFF408B392D4F8FFA1C8EA1E /* ChatEngine.swift in Sources */,
 				B5B071B20E2C48BF6433E635 /* ChatView.swift in Sources */,
+				594A19A04B140A724030935E /* AccountStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -214,14 +218,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -237,14 +241,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				INFOPLIST_FILE = MuseShell/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.museshell";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

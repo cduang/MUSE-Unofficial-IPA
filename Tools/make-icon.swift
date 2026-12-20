@@ -29,14 +29,38 @@ func makeContext() -> CGContext? {
     )
 }
 
-func writePNG(_ context: CGContext) -> Bool {
-    guard let image = context.makeImage() else { return false }
-    let url = URL(fileURLWithPath: outputPath) as CFURL
-    guard let destination = CGImageDestinationCreateWithURL(
-        url, UTType.png.identifier as CFString, 1, nil
-    ) else { return false }
-    CGImageDestinationAddImage(destination, image, nil)
-    return CGImageDestinationFinalize(destination)
+/// 写出全部 iPhone 图标尺寸。只给 1024 单图时 actool 在某些
+/// 场景（最近任务/通知/设置）可能拿不到对应尺寸的图标，
+/// 所以每个尺寸都生成真实 PNG。
+func writeAllSizes(_ context: CGContext) -> Bool {
+    guard let master = context.makeImage() else { return false }
+    let directory = (outputPath as NSString).deletingLastPathComponent
+    let sizes: [(Int, String)] = [
+        (40, "Icon-20@2x.png"), (60, "Icon-20@3x.png"),
+        (58, "Icon-29@2x.png"), (87, "Icon-29@3x.png"),
+        (80, "Icon-40@2x.png"), (120, "Icon-40@3x.png"),
+        (120, "Icon-60@2x.png"), (180, "Icon-60@3x.png"),
+        (1024, "Icon-1024.png"),
+    ]
+    for (size, filename) in sizes {
+        guard let scaled = CGContext(
+            data: nil, width: size, height: size,
+            bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return false }
+        scaled.interpolationQuality = .high
+        scaled.draw(master, in: CGRect(x: 0, y: 0, width: size, height: size))
+        guard let image = scaled.makeImage() else { return false }
+        let path = directory.isEmpty ? filename : directory + "/" + filename
+        let url = URL(fileURLWithPath: path) as CFURL
+        guard let destination = CGImageDestinationCreateWithURL(
+            url, UTType.png.identifier as CFString, 1, nil
+        ) else { return false }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { return false }
+    }
+    return true
 }
 
 /// 从 iTunes Lookup API 拿官方图标并下载为 CGImage。
@@ -114,7 +138,7 @@ if let official = downloadOfficialIcon() {
     context.fillPath()
 }
 
-guard writePNG(context) else {
+guard writeAllSizes(context) else {
     fputs("图标生成失败：无法写出 PNG\n", stderr)
     exit(1)
 }

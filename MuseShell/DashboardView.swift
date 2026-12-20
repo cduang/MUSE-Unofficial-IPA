@@ -121,7 +121,15 @@ struct DashboardView: View {
                         remainingPercent: snapshot.extraRemainingPercent
                     )
                 }
-                Text("更新于 \(snapshot.checkedAt.formatted(date: .omitted, time: .shortened))")
+                if let subtext = snapshot.planSubtext, !subtext.isEmpty {
+                    LabeledContent("重置 / 到期", value: subtext)
+                        .font(.subheadline)
+                }
+                if snapshot.extraLabel != nil {
+                    LabeledContent("额外词元到期", value: snapshot.extraSubtext ?? "永不过期")
+                        .font(.subheadline)
+                }
+                Text("更新于 \(snapshot.checkedAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption)
                     .foregroundColor(.secondary)
             } else {

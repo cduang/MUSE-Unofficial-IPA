@@ -33,12 +33,13 @@ final class ChatEngine: ObservableObject {
     @Published private(set) var statusText: String?
 
     private var currentTask: Task<Void, Never>?
-    private let historyURL: URL
+    private var historyURL: URL
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        historyURL = support.appendingPathComponent("chat-history.json")
+        let profileID = UserDefaults.standard.string(forKey: "activeProfileID") ?? "main"
+        historyURL = support.appendingPathComponent("chat-history-\(profileID).json")
         loadHistory()
     }
 
@@ -82,6 +83,14 @@ final class ChatEngine: ObservableObject {
             messages[index].error = "已停止等待。消息可能已经发出，去网页页看完整回复。"
             saveHistory()
         }
+    }
+
+    /// 切换账号后加载该账号自己的聊天记录。
+    func switchProfile(_ profileID: String) {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        historyURL = support.appendingPathComponent("chat-history-\(profileID).json")
+        messages = []
+        loadHistory()
     }
 
     func clearHistory() {

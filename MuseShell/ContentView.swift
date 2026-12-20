@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var model = WebViewModel()
     @StateObject private var chatEngine = ChatEngine()
+    @StateObject private var accounts = AccountStore()
     @ObservedObject private var quota = QuotaService.shared
     @AppStorage("appearance") private var appearance = "system"
     @State private var selectedTab: Tab = .chat
@@ -60,7 +61,9 @@ struct ContentView: View {
                 .tag(Tab.muse)
 
             NavigationStack {
-                SettingsView(model: model)
+                SettingsView(model: model, accounts: accounts) { profileID in
+                    chatEngine.switchProfile(profileID)
+                }
             }
             .tabItem {
                 Label("设置", systemImage: "gearshape.fill")
